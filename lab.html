@@ -96,7 +96,7 @@ html,body{overflow-x:hidden}
 #espera{position:fixed;inset:0;z-index:99;background:rgba(27,32,64,.15);display:flex;align-items:center;justify-content:center;cursor:wait}
 #espera span{background:var(--preto);color:#fff;padding:12px 22px;border-radius:var(--radius-sm);font-weight:500}
 .tw{margin-top:10px}
-.folha td{height:34px}.folha th:last-child{width:30%}
+.folha td{height:40px}.folha th:last-child{width:34%}.foto{display:block;max-width:100%;margin:12px 0;border:1px solid var(--cinza-borda)}
 @media print{.lab,#espera{display:none!important}.msg,.met,th{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{break-inside:avoid}}
 </style>
 </head>
@@ -134,7 +134,7 @@ async function chamarAPI(dados){
 // ---- Dados: vêm todos da planilha, depois da senha. Nada de custo, preço ou fornecedor neste arquivo. ----
 var S=null,T=[],P=[],DIF=0,CARREGOU=0,MARGEM=0;   // T = todos os produtos; P = só os ativos
 function receber(d){
-  S={cnt:{},compras:d.entradas,naoCad:[],equiv:d.equiv,hc:d.historico,lista:d.lista,hoje:d.hoje,docsPend:d.docsPend,docs:d.docs||[],aConf:d.aConf||[]};
+  S={cnt:{},compras:d.entradas,naoCad:[],equiv:d.equiv,hc:d.historico,lista:d.lista,hoje:d.hoje,docsPend:d.docsPend,docs:d.docs||[],aConf:d.aConf||[],leit:d.leituras||[]};
   DIF=d.agora-Date.now();CARREGOU=Date.now();MARGEM=d.margem;T=d.produtos;P=T.filter(function(p){return p.ativo});
   d.contagens.forEach(function(c){(S.cnt[c.id]||(S.cnt[c.id]=[])).push(c)});
   for(var k in S.cnt)S.cnt[k].sort(function(a,b){return a.t<b.t?-1:a.t>b.t?1:a.k-b.k});
@@ -200,8 +200,8 @@ function met(l,v,x){var k=[el("div",{cls:"l",text:l}),el("div",{cls:"v",text:v})
 function novaMsg(){return el("div",{cls:"msg hide",role:"status"})}
 var app=document.getElementById("app"),tabsWrap=document.getElementById("tabsWrap"),tabsEl=document.getElementById("tabs"),FLASH=null,KEEP=false;
 // O que está aberto, armado ou esperando confirmação. limpa() desarma tudo ao sair da tela.
-var ABERTO,TODAS,TODASC,CONF,CANC,DUP,GRAVA,ED,OKL,NOVOB,DESF,RESD;
-function limpa(){ABERTO=TODAS=TODASC=false;CONF={};CANC=DUP=GRAVA=ED=OKL=NOVOB=DESF=RESD=null}
+var ABERTO,TODAS,TODASC,CONF,CANC,DUP,GRAVA,ED,OKL,NOVOB,DESF,RESD,FOTO,DESC,EXTRA,VERFOTO;
+function limpa(){ABERTO=TODAS=TODASC=false;CONF={};CANC=DUP=GRAVA=ED=OKL=NOVOB=DESF=RESD=FOTO=DESC=VERFOTO=null;EXTRA=[]}
 limpa();
 function avisa(cls,linhas,alvo){FLASH=[cls,linhas,alvo||""]}
 function vista(m){setTimeout(function(){m.scrollIntoView({block:"center"})},0)}
@@ -268,10 +268,10 @@ function contagem(){
     CONF={};var falta=grupoHoje().filter(function(p){return !contado(p)}).length;
     linhas.push(falta?"Dos "+hj.length+" de hoje, faltam "+falta+".":"Os "+hj.length+" de hoje estão contados.");avisa(falta?"t-warn":"t-ok",linhas,alvo===m2?"m2":"m1");contagem()}}
   var topo=el("div",{cls:"card"},[el("h2",{text:"Contagem do dia"}),el("p",{cls:"sub",text:"inventário rotativo (contagem cíclica)"}),
-    exp("manter o estoque em dia contando um pouco por dia, em rodízio, sem parar a loja para contar tudo.","conte os "+hj.length+" produtos de hoje, digite a quantidade de cada um e clique em Salvar contagem. Quem preferir pode anotar na folha impressa e digitar depois."),
+    exp("manter o estoque em dia contando um pouco por dia, em rodízio, sem parar a loja para contar tudo.","conte os "+hj.length+" produtos de hoje, digite a quantidade de cada um e clique em Salvar contagem. Quem preferir pode anotar na folha impressa e enviar a foto."),
     el("div",{cls:"grid"},[met("Hoje",dataBr(hoje())),met("Contados hoje",feitos+" de "+hj.length)])]);
   var a=el("div",{cls:"card"},[el("h2",{text:"Produtos de hoje"}),el("p",{cls:"sub",text:"São os "+hj.length+" que estão há mais tempo sem contagem. Conte prateleira e depósito, somados."})]);
-  hj.forEach(function(p){linha(a,p)});a.appendChild(el("div",{cls:"acts"},[bot("Salvar contagem",salvar(m1),true)]));a.appendChild(m1);
+  hj.forEach(function(p){linha(a,p)});a.appendChild(el("div",{cls:"acts"},[bot("Salvar contagem",salvar(m1),true),bot("Enviar foto da folha",function(){FOTO=true;manter(contagem);var f=document.getElementById("ff");if(f)vista(f)})]));a.appendChild(m1);
   var b=el("div",{cls:"card"},[el("h2",{text:"Demais produtos"}),el("p",{cls:"sub",text:"Não precisa contar hoje. Abra só se quiser adiantar ou corrigir algum."})]);
   b.appendChild(el("div",{cls:"acts esc"},[bot(ABERTO?"Fechar a lista":"Contar outro produto",function(){ABERTO=!ABERTO;manter(contagem)})]));
   if(ABERTO){P.filter(function(p){return !ids[p.id]}).forEach(function(p){linha(b,p)});b.appendChild(el("div",{cls:"acts"},[bot("Salvar contagem",salvar(m2),true)]));b.appendChild(m2)}
@@ -286,8 +286,87 @@ function contagem(){
     h.appendChild(el("div",{cls:"row"},k))});
   if(rc.length>8)h.appendChild(el("div",{cls:"acts"},[bot(TODASC?"Mostrar só as últimas":"Ver todas as contagens ("+rc.length+")",function(){TODASC=!TODASC;manter(contagem)})]));
   h.appendChild(m3);h.appendChild(el("div",{cls:"acts"},[voltar()]));
-  var al={m2:m2,m3:m3}[FLASH?FLASH[2]:""]||m1;show([topo,a,b,h],"inv");flash(al);
+  var ft=fotosCard(),al={m2:m2,m3:m3,mf:ft&&ft.m}[FLASH?FLASH[2]:""]||m1;show([topo,a].concat(ft?[ft.card]:[],[b,h]),"inv");flash(al);
 }
+
+// ---- Foto da folha de contagem: enviar, conferir e só então virar contagem ----
+// Diminui a foto antes de enviar (a letra continua legível) e entrega em JPG
+function fotoJpg(f){return new Promise(function(ok,nao){var u=URL.createObjectURL(f),i=new Image();
+  i.onload=function(){var k=Math.min(1,2200/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);
+    var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.85).replace(/^[^,]*,/,""))};
+  i.onerror=function(){URL.revokeObjectURL(u);nao(new Error("foto"))};i.src=u})}
+function leituras(k){return S.leit.filter(function(x){return x.doc===k})}
+function fotosCard(){
+  var fs=S.docs.filter(function(d){return d.st==="AGUARDANDO_LEITURA"}),m=novaMsg();
+  if(!FOTO&&!fs.length&&!(FLASH&&FLASH[2]==="mf"))return null;
+  var c=el("div",{cls:"card"},[el("h2",{text:"Fotos da folha"})]);
+  if(FOTO){var fi=el("input",{type:"file",id:"ff",accept:"image/*"});fi.onchange=function(){m.className="msg hide"};
+    c.appendChild(el("p",{cls:"sub",text:"Fotografe a folha inteira, de cima, com boa luz. Uma foto para cada página."}));
+    c.appendChild(el("div",{cls:"f"},[campo("Foto da folha preenchida",fi)]));
+    c.appendChild(el("div",{cls:"acts"},[bot("Enviar foto",async function(){var f=fi.files&&fi.files[0],b;
+      if(!f){poe(m,"t-bad",["Escolha ou tire a foto antes de enviar."]);return}
+      try{b=await fotoJpg(f)}catch(e){poe(m,"t-bad",["Não foi possível abrir este arquivo como foto. Escolha outra foto ou digite a contagem."]);return}
+      var r=await enviar({action:"estEnviarFolha",b64:b},"Enviando...");
+      if(r.aviso){poe(m,"t-warn",[r.aviso]);return}
+      if(!r.ok){poe(m,"t-bad",[r.erro]);return}
+      FOTO=false;avisa("t-ok",["Foto recebida.","A leitura não é na hora. Quando estiver pronta, os números aparecem aqui para você conferir. Nada entra no estoque antes disso."],"mf");manter(contagem)},true),
+      bot("Cancelar",function(){FOTO=false;manter(contagem)})]))}
+  if(fs.length)c.appendChild(el("p",{cls:"sub",text:"A foto só vira contagem depois que você conferir os números."}));
+  fs.forEach(function(d){var n=leituras(d.k).length,k=[el("div",{cls:"nm"},[el("div",{text:"Foto enviada em "+dataBr(d.env)}),el("div",{cls:"un",text:n?"Os números já foram lidos. Falta você conferir.":"Esperando a leitura."})])];
+    if(DESC===d.k){k.push(bot("Confirmar: descartar",async function(){var r=await enviar({action:"estDescartarFolha",k:d.k});DESC=null;avisa(r.ok?"t-ok":"t-bad",[r.ok?"Foto descartada. Nada dela entrou no estoque.":r.erro],"mf");manter(contagem)},true));k.push(bot("Não descartar",function(){DESC=null;manter(contagem)}))}
+    else{k.push(n?bot("Conferir",function(){limpa();conferir(d.k)},true):el("span",{cls:"tag t-neu",text:"Esperando"}));k.push(bot("Descartar foto",function(){DESC=d.k;manter(contagem)}))}
+    c.appendChild(el("div",{cls:"row"},k))});
+  if(fs.some(function(d){return !leituras(d.k).length}))c.appendChild(el("div",{cls:"acts"},[bot("Ver se já foi lida",async function(){var r=await enviar({action:"estDados"},"Carregando...");if(r.erro)avisa("t-bad",[r.erro],"mf");manter(contagem)})]));
+  c.appendChild(m);return{card:c,m:m}}
+// "Esperado" no dia da folha: última contagem de dia anterior mais o que chegou até aquele dia
+function esperadoEm(id,d){var a=cnts(id).filter(function(c){return c.d<d});if(!a.length)return null;var u=a[a.length-1];return u.q+soma(ents(id).filter(function(e){return e.dc<=d&&depois(e,u)}),function(e){return e.q})}
+function conferir(k){
+  var m=novaMsg(),ins={},ls=[],visto={},ruins=[],refaz=function(){manter(function(){conferir(k)})};
+  leituras(k).forEach(function(x){var p=prod(x.id);if(!p||!p.ativo){ruins.push(x.id);return}
+    if(visto[p.id]){if(visto[p.id].q!==x.q)visto[p.id].dois=true;return}visto[p.id]={p:p,q:x.q,duv:x.duv||x.q===null};ls.push(visto[p.id])});
+  EXTRA.forEach(function(id){if(!visto[id]){visto[id]={p:prod(id),extra:true};ls.push(visto[id])}});
+  var fd=el("input",{type:"date",id:"fdia",max:hoje()});fd.onchange=function(){CONF={};m.className="msg hide"};
+  var c=el("div",{cls:"card"},[el("h2",{text:"Conferir a foto da folha"}),
+    exp("ter certeza de que os números lidos da foto são os que estão no papel.","escreva a data da folha, compare cada número com o papel, corrija o que estiver errado e confirme. Só depois disso os números viram contagem, com a data da folha."),
+    el("div",{cls:"f"},[campo("Data da folha (o dia em que contaram)",fd)]),
+    el("div",{cls:"acts"},[bot(VERFOTO?"Esconder a foto":"Ver a foto",async function(){
+      if(VERFOTO){VERFOTO=null;refaz();return}
+      var r=await enviar({action:"estFotoFolha",k:k},"Abrindo a foto...");if(!r.ok){poe(m,"t-bad",[r.erro]);return}VERFOTO=r.b64;refaz()})])]);
+  if(VERFOTO)c.appendChild(el("img",{src:"data:image/jpeg;base64,"+VERFOTO,alt:"Foto da folha de contagem",cls:"foto"}));
+  if(ruins.length)c.appendChild(el("div",{cls:"msg t-warn",text:ls.length?"Parte da foto não pôde ser lida. Confira se falta algum produto e acrescente abaixo.":"A foto não pôde ser lida. Acrescente os produtos abaixo e digite os números do papel, ou volte e descarte a foto."}));
+  var b=el("div",{cls:"card"},[el("h2",{text:"Números da folha ("+ls.length+")"}),el("p",{cls:"sub",text:"Os que deixaram dúvida estão em branco, para você olhar no papel e digitar."})]);
+  ls.forEach(function(x){var p=x.p,duv=x.duv||x.dois,i=el("input",{cls:"q",type:"text",inputmode:"numeric",autocomplete:"off",id:"f"+p.id,value:x.extra||duv?"":String(x.q)});ins[p.id]=i;
+    i.oninput=function(){delete CONF[p.id];CONF.vazio=null;i.className="q"};
+    var info=x.extra?"Acrescentado por você":x.dois?"Apareceu duas vezes, com números diferentes. Digite o certo.":x.q===null?"Não deu para ler o número. Digite o que está no papel.":duv?"Parece "+x.q+", mas ficou dúvida. Digite o que está no papel.":"Lido na foto: "+x.q;
+    var l=[el("div",{cls:"nm"},[el("div",{text:p.id+". "+p.nome}),el("div",{cls:"un",text:info})]),campo("Quantidade ("+p.un+")",i)];
+    if(duv)l.push(el("span",{cls:"tag t-warn",text:"Confira"}));b.appendChild(el("div",{cls:"row"},l))});
+  var sp=selProdutos("fx");ls.forEach(function(x){for(var j=sp.options.length-1;j>0;j--)if(sp.options[j].value===String(x.p.id))sp.remove(j)});
+  b.appendChild(el("div",{cls:"f"},[campo("Faltou algum produto?",sp)]));
+  b.appendChild(el("div",{cls:"acts"},[bot("Acrescentar produto",function(){var id=Number(sp.value);if(!id){poe(m,"t-bad",["Escolha o produto que faltou."]);return}EXTRA.push(id);refaz()})]));
+  async function grava(itens,dia,trocar){
+    var r=await enviar({action:"estConfirmarFolha",k:k,dia:dia,itens:itens,trocar:!!trocar});
+    if(r.trocar){pergunta(m,"Já existe contagem em "+dataBr(dia)+" para: "+r.trocar.map(function(x){return prod(x.id).nome+" (está "+qt(x.de)+", a folha diz "+qt(x.para)+")"}).join("; ")+". Trocar pelos números da folha?","Sim, trocar","Não, voltar",function(){grava(itens,dia,true)},function(){m.className="msg hide"});return}
+    if(r.perguntar){var fila=r.perguntar.slice();(function prox(){if(!fila.length){grava(itens,dia,trocar);return}
+        var id=fila.shift(),it=itens.filter(function(x){return x.id===id})[0];
+        function resp(v){return function(){it.ja=v;prox()}}
+        pergunta(m,"Chegou "+prod(id).nome+" em "+dataBr(dia)+", no mesmo dia da folha. Quando contaram, essa mercadoria já estava na loja?","Sim, já estava","Não, chegou depois",resp("sim"),resp("nao"))})();return}
+    if(!r.ok){poe(m,"t-bad",[r.erro]);return}
+    var tx=["Contagem de "+dataBr(dia)+" salva, pela foto:"];
+    r.gravados.forEach(function(id){var it=itens.filter(function(x){return x.id===id})[0],p=prod(id);tx.push(p.nome+": "+it.q+" ("+p.un+"). Deve ter agora: "+qt(est(id))+".")});
+    if(r.pulados.length){tx.push("Não foram salvos, porque já têm contagem mais nova do que a folha:");r.pulados.forEach(function(id){tx.push(prod(id).nome)})}
+    limpa();avisa(r.pulados.length?"t-warn":"t-ok",tx,"mf");contagem()}
+  b.appendChild(el("div",{cls:"acts"},[bot("Confirmar contagem",function(){var dia=fd.value,erros=[],itens=[],duv=[],vz=[];
+    if(!dia||dia>hoje()){poe(m,"t-bad",["Escreva a data da folha, o dia em que contaram. Ela não pode ser depois de hoje."]);return}
+    ls.forEach(function(x){var i=ins[x.p.id],t=i.value.trim(),n=inteiro(t);i.className="q";if(t===""){vz.push(x.p.nome);return}if(n===null){erros.push(x.p.nome);i.className="q err";return}itens.push({id:x.p.id,q:n})});
+    if(erros.length){poe(m,"t-bad",["Nada foi salvo. Corrija a quantidade destes produtos (só número inteiro, sem ponto nem vírgula):"].concat(erros));return}
+    if(!itens.length){poe(m,"t-warn",["Nenhuma quantidade foi preenchida."]);return}
+    itens.forEach(function(x){var e=esperadoEm(x.id,dia),n=x.q;if(e===null||CONF[x.id]===n)return;
+      if((e>0&&n>=3*e&&n-e>=10)||(e===0&&n>=10)||(n>0&&n*10<=e&&e-n>=10)){CONF[x.id]=n;duv.push(prod(x.id).nome+": está "+n+" e o esperado era perto de "+qt(e)+".");ins[x.id].className="q err"}});
+    var av=[];if(duv.length)av=["Confira estes números:"].concat(duv);
+    if(vz.length&&CONF.vazio!==vz.join("|")){CONF.vazio=vz.join("|");av=av.concat(["Estes estão em branco e não vão ser contados:"],vz)}
+    if(av.length){poe(m,"t-warn",["Nada foi salvo ainda."].concat(av,["Se estiver certo, clique em Confirmar contagem de novo."]));return}
+    grava(itens,dia)},true),bot("Voltar sem salvar",function(){abrir(contagem)})]));
+  b.appendChild(m);show([c,b],"inv")}
 
 function selProdutos(id){var s=el("select",{id:id},[el("option",{value:"",text:"Escolha o produto..."})]);P.forEach(function(p){s.appendChild(el("option",{value:p.id,text:p.nome+" ("+p.un+")"}))});return s}
 function compra(){
@@ -541,7 +620,7 @@ function relatorios(aviso){
 var FOLHA5=true;
 function folha(){
   var l=FOLHA5?grupoHoje():P,t=tabela(["Nº","Produto","Contar em","Quantidade"],l.map(function(p){return[p.id,p.nome,p.un,""]}));t.className="tw folha";
-  show([el("div",{cls:"card"},[el("h2",{text:"DBL - Folha de contagem de estoque"}),exp("contar no papel, longe do computador.","imprima esta folha em branco, anote as quantidades e depois digite na Contagem do dia."),el("div",{cls:"acts esc noprint"},[bot(FOLHA5?"Mostrar todos os produtos":"Mostrar só os "+grupoHoje().length+" de hoje",function(){FOLHA5=!FOLHA5;manter(folha)}),bot("Imprimir",function(){window.print()},true)]),
+  show([el("div",{cls:"card"},[el("h2",{text:"DBL - Folha de contagem de estoque"}),exp("contar no papel, longe do computador.","imprima esta folha em branco, anote as quantidades e depois digite na Contagem do dia ou envie a foto da folha por lá. Escreva a data e os números bem grandes, um em cada linha."),el("div",{cls:"acts esc noprint"},[bot(FOLHA5?"Mostrar todos os produtos":"Mostrar só os "+grupoHoje().length+" de hoje",function(){FOLHA5=!FOLHA5;manter(folha)}),bot("Imprimir",function(){window.print()},true)]),
     el("p",{cls:"sub",text:(FOLHA5?"Produtos de hoje. ":"Todos os produtos. ")+"Data: ____/____/______     Quem contou: ____________________"}),t,el("p",{cls:"note",text:"Quantidade = prateleira + depósito, somados, na unidade indicada."}),el("div",{cls:"acts noprint"},[voltar()])])],"folha",true);
 }
 function como(){
