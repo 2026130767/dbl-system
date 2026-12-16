@@ -236,7 +236,7 @@ function show(n,tab,semCampo){app.innerHTML="";tabsEl.innerHTML="";
   if(tab&&!semCampo)app.appendChild(el("p",{cls:"rodape noprint"},[el("span",{cls:"amostra"}),el("span",{text:"Campos em amarelo: são os que você preenche."})]));
   if(!KEEP)window.scrollTo(0,0)}
 
-function home(){limpa();FLASH=null;if(NOAPP){NOAPP.inicio();return}
+function home(){limpa();FLASH=null;
   show([el("div",{cls:"home"},[
     el("div",{cls:"card box"},[el("h2",{text:"Financeiro e caixa"}),el("p",{cls:"who",text:"Rodnei"}),bot("Entrar",financeiro,true)]),
     el("div",{cls:"card box"},[el("h2",{text:"Estoque e preços"}),el("p",{cls:"who",text:"Ana"}),bot("Entrar",function(){abrir(contagem)},true)])])])}
@@ -522,11 +522,7 @@ async function fazerLogin(){var senha=inputSenha.value;if(!senha)return;erroLogi
   if(!r||!r.ok){erroLogin.textContent=r&&r.erro==="Senha incorreta"?"Senha incorreta.":"Não foi possível entrar. Confira a internet e tente de novo.";erroLogin.style.display="block";return}
   senhaAtual=senha;perfil=r.perfil;inputSenha.value="";telaLogin.style.display="none";telaApp.className="";
   document.getElementById("lblUsuario").textContent={marcio:"Marcio (gestor)",rodnei:"Rodnei",ana:"Ana"}[perfil]||"";home()}
-// Aberto de dentro do app (index.html): recebe a senha de quem já entrou; Início e Sair voltam para lá
-var NOAPP=null;
-function abrirNoApp(senha,p,inicio,fim){NOAPP={inicio:inicio,sair:fim};senhaAtual=senha;perfil=p;telaLogin.style.display="none";telaApp.className="";document.querySelector(".lab").style.display="none";
-  document.getElementById("lblUsuario").textContent={marcio:"Marcio (gestor)",rodnei:"Rodnei",ana:"Ana"}[p]||"";abrir(contagem)}
-function sair(){if(NOAPP){NOAPP.sair();return}senhaAtual="";perfil=null;S=null;T=[];P=[];limpa();app.innerHTML="";telaApp.className="hide";telaLogin.style.display="flex"}
+function sair(){senhaAtual="";perfil=null;S=null;T=[];P=[];limpa();app.innerHTML="";telaApp.className="hide";telaLogin.style.display="flex"}
 document.getElementById("btnEntrar").onclick=fazerLogin;document.getElementById("btnSair").onclick=sair;
 inputSenha.addEventListener("keydown",function(e){if(e.key==="Enter")fazerLogin()});
 </script>
