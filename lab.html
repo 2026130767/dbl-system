@@ -192,6 +192,21 @@ input,select,img,button{max-width:100%}
 .folha table{margin:0 auto}
 @media print{.folhacard{max-width:680px;margin:0 auto}.folhacard h2{margin:0 0 4px}.folhacard>p{margin:2px 0}.folha th,.folha td{padding:3px 6px;height:24px}}
 @media print{details.fech,.card.pend,#conf,.oculto{display:none!important}.imp{font-size:13px}}
+/* Rodada 4 */
+.card.pend.caixa h2{font-size:16px}
+.card.pend.caixa .row .nm div{font-size:15px}
+.realce{animation:realce 2.4s ease-out}
+@keyframes realce{0%,55%{box-shadow:0 0 0 4px #F5B400;background-color:#FFF3C4}100%{box-shadow:0 0 0 0 rgba(245,180,0,0)}}
+.perg2{flex-basis:100%;background:#FFF8E1;border:1px solid #D9B36A;border-radius:6px;padding:10px}
+.perg2 .esc2{margin-top:8px}
+.card.topo{padding:10px 16px}.card.topo.linhaop.qtd{margin:0 0 12px}
+textarea.cresce{font:inherit;font-size:16px;width:100%;box-sizing:border-box;display:block;padding:6px 8px;border:1px solid #D9C24A;background:#FFF9C4;color:var(--preto);border-radius:var(--radius-sm);resize:none;overflow:hidden;line-height:1.35;min-height:38px;white-space:pre-wrap;overflow-wrap:anywhere}
+textarea.cresce:focus{outline:none;border-color:var(--azul)}
+textarea.cresce.err{background:#FCEBEB;border-color:var(--vermelho)}
+@media screen and (max-width:700px){textarea.cresce{min-height:42px}}
+.card.pend.caixa{padding-bottom:4px}.card.pend.caixa h2{font-size:15px;margin-bottom:2px}
+.caixa .row{flex-wrap:nowrap;gap:10px;padding-top:7px;padding-bottom:7px}.caixa .row .nm{flex:1;min-width:0}
+.card.pend.caixa .row .nm div{font-size:14px;line-height:1.3}.caixa .row button{white-space:nowrap;padding:6px 12px;min-height:38px;flex:none}
 </style>
 </head>
 <body>
@@ -312,8 +327,8 @@ function met(l,v,x){var k=[el("div",{cls:"l",text:l}),el("div",{cls:"v",text:v})
 function novaMsg(){return el("div",{cls:"msg hide",role:"status"})}
 var app=document.getElementById("app"),tabsWrap=document.getElementById("tabsWrap"),tabsEl=document.getElementById("tabs"),FLASH=null,KEEP=false;
 // O que está aberto, armado ou esperando confirmação na tela atual. limpa() desarma tudo ao sair da tela.
-var ABERTO,TODAS,TODASC,CONF,CANC,DUP,GRAVA,OKL,NOVOB,DESF,RESD,DESC,EXTRA,VERFOTO;
-function limpa(){ABERTO=TODAS=TODASC=false;CONF={};CANC=DUP=GRAVA=OKL=NOVOB=DESF=RESD=DESC=VERFOTO=null;EXTRA=[]}
+var ABERTO,TODAS,TODASC,CONF,CANC,DUP,GRAVA,OKL,NOVOB,DESF,RESD,DESC,EXTRA,VERFOTO,MUDA,DESF2;
+function limpa(){ABERTO=TODAS=TODASC=false;CONF={};CANC=DUP=GRAVA=OKL=NOVOB=DESF=RESD=DESC=VERFOTO=MUDA=DESF2=null;EXTRA=[]}
 limpa();
 function avisa(cls,linhas,alvo){FLASH=[cls,linhas,alvo||""]}
 function vista(m){setTimeout(function(){m.scrollIntoView({block:"center"})},0)}
@@ -323,11 +338,18 @@ function flash(m){if(!FLASH)return;var f=FLASH;FLASH=null;var d=m.closest&&m.clo
 function poe(m,cls,linhas){m.className="msg "+cls;m.innerHTML="";linhas.forEach(function(t){m.appendChild(el("div",{text:t}))});var r=m.getBoundingClientRect();if(m.isConnected&&(r.bottom>innerHeight||r.top<0))vista(m)}
 // Pergunta do sistema: vira o passo seguinte, no lugar do botão, e a tela só segue depois da resposta
 function pergunta(m,texto,sim,nao,fs,fn){var pai=m.parentNode,bs=pai?[].filter.call(pai.children,function(x){return x!==m&&(x.tagName==="BUTTON"||x.classList.contains("acts"))}).concat([].slice.call(pai.querySelectorAll("[data-esconde]"))):[];
-  bs.forEach(function(b){b.classList.add("hide")});
+  bs.forEach(function(b){b.classList.add("hide")});m._bs=bs;
   function volta(f){return function(){bs.forEach(function(b){b.classList.remove("hide")});m.className="msg hide";f()}}
   m.className="msg perg";m.innerHTML="";[].concat(texto).forEach(function(x,i){m.appendChild(el("div",{cls:i?"fr2":"fr",text:x}))});m.appendChild(el("div",{cls:"pq",text:"A tela só segue depois da sua resposta."}));
   // Rodada 3: os dois botões com o mesmo peso
   m.appendChild(el("div",{cls:"esc2"},[bot(sim,volta(fs)),bot(nao,volta(fn))]));vista(m)}
+// Rodada 4 (D10): campo de descrição cresce com o texto (quebra a linha), no celular e no computador
+function cresce(x){x.style.height="auto";x.style.height=(x.scrollHeight+2)+"px"}
+function tamanhos(){[].forEach.call(app.querySelectorAll("textarea.cresce"),cresce)}
+window.addEventListener("resize",tamanhos);
+// Rodada 4 (D7): mudou um campo com a pergunta aberta? A pergunta fecha, o botão volta, e só vale o que está na tela
+function fechaPerg(m,aviso){if(!m||!m.classList.contains("perg"))return false;(m._bs||[]).forEach(function(b){b.classList.remove("hide")});m._bs=null;
+  if(aviso)poe(m,"t-warn",[].concat(aviso));else m.className="msg hide";return true}
 // Redesenha sem mover a tela nem apagar o que está digitado
 // GUARDA: o que foi digitado nesta tela, mesmo num campo que sumiu (por exemplo, ao trocar de "digitar" para "foto" e voltar)
 var GUARDA={};
@@ -408,22 +430,30 @@ function leituras(k){return S.leit.filter(function(x){return x.doc===k})}
 function leitDoc(k){return S.leitDoc.filter(function(x){return x.doc===k})}
 function quando(d){return dataBr(d.env)+(d.h?", às "+d.h:"")}
 // Pendência no alto: vale para qualquer aparelho (o que foi enviado pelo celular aparece no computador e vice-versa)
-function pendFolhas(){var r=[],l=folhas(),lidas=l.filter(function(d){return leituras(d.k).length}),esp=l.filter(function(d){return !leituras(d.k).length});
-  if(lidas.length)r.push(pend("Falta conferir a foto da folha",(lidas.length>1?"Há "+lidas.length+" fotos com os números já lidos. A primeira foi enviada em "+quando(lidas[0])+".":"Os números da foto enviada em "+quando(lidas[0])+" já foram lidos.")+" Eles só entram no estoque depois que você conferir.",[grande("Conferir",function(){var k=lidas[0].k;ir(function(){conferir(k)})})]));
-  if(esp.length)r.push(pend("Foto da folha esperando a leitura",(esp.length>1?"Há "+esp.length+" fotos enviadas. A primeira foi enviada em ":"A foto foi enviada em ")+quando(esp[0])+". Quando os números forem lidos, o botão Conferir aparece aqui.",[bot("Ver se já foi lida",async function(){var r=await atualiza();if(r.erro)avisa("t-bad",[r.erro],"mt");manter(contagem)})]));
+function pendFolhas(){var r=[],l=folhas(),esp=l.filter(function(d){return !leituras(d.k).length});
+  if(esp.length)r.push(pend("Foto da folha esperando a leitura",(esp.length>1?"Há "+esp.length+" fotos enviadas. A primeira foi enviada em ":"A foto foi enviada em ")+quando(esp[0])+". Quando os números forem lidos, o botão Conferir aparece no alto desta tela.",[bot("Ver se já foi lida",async function(){var r=await atualiza();if(r.erro)avisa("t-bad",[r.erro],"mt");manter(contagem)})]));
   return r}
 // Rodada 3: toda pendência que pede ação aparece no alto de qualquer tela da área, com o botão que leva direto a ela.
 // A tela dona da pendência (Contagem do dia ou Entrada de compra) mostra a versão completa; as outras, esta.
 function naoLidos(){return S.docs.filter(function(d){return (d.st==="NAO_RECONHECIDO"||d.st==="FALHA_LEITURA")&&!d.res})}
 function mesmas(){return S.docs.filter(function(d){return d.st==="AGUARDANDO_RESPOSTA"})}
-function geral(tela){var r=[];if(!S)return r;
-  if(tela!=="inv"){var fl=folhas().filter(function(d){return leituras(d.k).length});
-    if(fl.length)r.push(pend("Falta conferir a foto da folha",(fl.length>1?"Há "+fl.length+" fotos da folha com os números já lidos.":"Os números da foto da folha enviada em "+quando(fl[0])+" já foram lidos.")+" Eles só entram no estoque depois que você conferir.",[grande("Conferir a folha",function(){var k=fl[0].k;ir(function(){conferir(k)})})]))}
-  if(tela!=="compra"){var fn=fotosNota().filter(function(d){return leitDoc(d.k).length}),rs=S.aConf.length+mesmas().length,nl=naoLidos();
-    if(fn.length)r.push(pend("Falta conferir a foto da nota",(fn.length>1?"Há "+fn.length+" fotos de nota ou pedido já lidas.":"A foto da nota ou do pedido enviada em "+quando(fn[0])+" já foi lida.")+" Os itens só entram no estoque depois que você conferir.",[grande("Conferir a nota",function(){var k=fn[0].k;ir(function(){conferirNota(k)})})]));
-    if(rs)r.push(pend("Compra esperando a sua resposta","O sistema achou "+(rs>1?rs+" compras que parecem repetidas":"uma compra que parece repetida")+". Nada entra no estoque antes da sua resposta.",[grande("Responder",function(){ir(compra)})]));
-    if(nl.length)r.push(pend("Documento que o sistema não conseguiu ler ("+nl.length+")","Para a compra não ficar de fora, digite os produtos em Entrada de compra.",[grande("Ir para Entrada de compra",function(){ir(compra)})]))}
-  return r}
+var ALVO=null;
+function irPara(fn,alvo){sair(function(){if(ATUAL)PILHA.push(ATUAL);ALVO=alvo||null;entraTela(fn)})}
+// Leva a tela até a pendência: inteira na janela (centrada se couber) e realçada por um instante
+function realce(a){setTimeout(function(){var e=app.querySelector('[data-pend="'+a+'"]');if(!e)return;var c=e.closest(".card")||e,t=c.getBoundingClientRect().height<=innerHeight-24?c:e,r=t.getBoundingClientRect();
+  window.scrollBy(0,r.top-Math.max(12,(innerHeight-r.height)/2));t.classList.remove("realce");void t.offsetWidth;t.classList.add("realce");setTimeout(function(){t.classList.remove("realce")},2500)},0)}
+function alvoPend(){if(ALVO){var a=ALVO;ALVO=null;realce(a)}}
+function vaiPend(a){if(ATUAL===compra)realce(a);else irPara(compra,a)}
+function itensPend(){var l=[];
+  folhas().filter(function(d){return leituras(d.k).length}).forEach(function(d){l.push(["Conferir a foto da folha enviada em "+quando(d)+".","Conferir",function(){irPara(function(){conferir(d.k)})}])});
+  fotosNota().filter(function(d){return leitDoc(d.k).length}).forEach(function(d){l.push(["Conferir a foto da nota enviada em "+quando(d)+".","Conferir",function(){irPara(function(){conferirNota(d.k)})}])});
+  mesmas().forEach(function(d){l.push(["Compra que parece já lançada: "+d.nome+".","Responder",function(){vaiPend("mesma-"+d.k)}])});
+  if(S.aConf.length)l.push([S.aConf.length+(S.aConf.length>1?" itens de compra parecem repetidos.":" item de compra parece repetido."),"Responder",function(){vaiPend("aconf")}]);
+  naoLidos().forEach(function(d){l.push(["Documento que não foi lido: "+d.nome+".","Resolver",function(){vaiPend("nl-"+d.k)}])});
+  return l}
+function geral(tela){if(!S)return[];var l=itensPend();if(!l.length)return[];
+  return[el("div",{cls:"card pend caixa","data-caixa":""},[el("h2",{text:"Você tem "+l.length+(l.length>1?" coisas":" coisa")+" para resolver. Nada disso entra no estoque antes."})].concat(l.map(function(x){var b=bot(x[1],x[2],true);
+    return el("div",{cls:"row"},[el("div",{cls:"nm"},[el("div",{text:x[0]})]),b])})))]}
 function linhaConta(c,p,ins){var u=ult(p.id),i=el("input",{cls:"q",type:"text",inputmode:"numeric",autocomplete:"off",id:"q"+p.id});ins[p.id]=i;
   i.oninput=function(){delete CONF[p.id];i.className="q"};
   var info=u?(contado(p)?"Contado hoje: "+qt(u.q)+". Digitou errado? Digite o número certo.":"Última contagem: "+qt(u.q)+" em "+dataBr(u.d)):"Nunca contado";
@@ -448,21 +478,28 @@ function contagem(){
   if(!E.modo&&MODOC)E.modo=MODOC;
   var hj=grupoHoje(),ids={},ins={},ins2=ins;hj.forEach(function(p){ids[p.id]=1});
   var feitos=hj.filter(contado).length,mt=novaMsg(),m1=novaMsg(),m2=novaMsg(),m3=novaMsg(),mf=novaMsg(),mfd=novaMsg(),n=[];
-  n=n.concat(geral("inv"),pendFolhas());
+  n=n.concat(geral("inv"));var mp=novaMsg(),md=novaMsg();
   n.push(titulo("Contagem do dia","manter o estoque em dia contando poucos produtos por dia, em rodízio, sem parar a loja.",null,[el("p",{cls:"fr",text:"Hoje, "+dataBr(hoje())+": "+feitos+" de "+hj.length+" contados."}),mt]));
-  n.push(passo(1,"Como você vai contar?",[escolha("Vou digitar a contagem","Vou enviar a foto da folha",E.modo==="dig"?1:E.modo==="foto"?2:0,function(){E.modo=MODOC="dig";manter(contagem)},function(){E.modo=MODOC="foto";manter(contagem)})]));
-  if(E.modo==="dig"){var a=passo(2,"Conte e digite",[el("p",{cls:"pq",text:"São os "+hj.length+" que estão há mais tempo sem contagem. Conte prateleira e depósito, somados, e digite só o número."})]);
+  // Rodada 4 (D5): trocar para "digitar" com a foto escolhida e não enviada pergunta na hora: enviar agora ou descartar
+  var ec=escolha("Vou digitar a contagem","Vou enviar a foto da folha",E.modo==="dig"?1:E.modo==="foto"?2:0,function(){
+      if(E.foto&&!E.fotoSt){pergunta(mp,["Você escolheu a foto "+E.foto.name+" e ainda não enviou.","Se digitar a contagem sem enviar, ela fica de fora. O que fazer com a foto?"],"Enviar a foto agora","Descartar e digitar",function(){enviaFoto("dig")},function(){E.foto=null;E.fotoSt=null;E.modo=MODOC="dig";manter(contagem)});return}
+      E.modo=MODOC="dig";manter(contagem)},function(){E.modo=MODOC="foto";manter(contagem)});ec.setAttribute("data-esconde","");
+  n.push(passo(1,"Como você vai contar?",[ec,mp]));
+  async function enviaFoto(depois){var b;
+      try{b=await fotoJpg(E.foto)}catch(e){poe(mf,"t-bad",["Não foi possível abrir este arquivo como foto. Escolha outra foto ou digite a contagem."]);return}
+      var r=await enviar({action:"estEnviarFolha",b64:b},"Enviando...");
+      if(r.aviso){E.fotoSt="repetido";avisa("t-warn",[r.aviso],depois?"md":"mf");if(depois)E.modo=MODOC="dig";manter(contagem);return}
+      if(!r.ok){poe(depois?mp:mf,"t-bad",[r.erro]);return}
+      E.fotoSt="enviado";var tx=["Pronto. A foto foi enviada.","A leitura não é na hora. Quando os números forem lidos, aparece no alto desta tela a caixa \"Você tem ... para resolver\", com o botão Conferir, no celular e no computador. Nada entra no estoque antes de você conferir."];
+      if(depois){E.modo=MODOC="dig";tx.push("Agora digite a contagem abaixo.")}avisa("t-ok",tx,depois?"md":"mf");manter(contagem)}
+  if(E.modo==="dig"){var a=passo(2,"Conte e digite",[md,el("p",{cls:"pq",text:"São os "+hj.length+" que estão há mais tempo sem contagem. Conte prateleira e depósito, somados, e digite só o número."})]);
     hj.forEach(function(p){linhaConta(a,p,ins)});n.push(a);
     n.push(passo(3,"Salve",[grande("Salvar contagem",salvarConta(ins,m1,"m1")),m1]))}
   if(E.modo==="foto"){var kf=[el("p",{cls:"pq",text:"Fotografe a folha inteira, de cima, com boa luz. Uma foto para cada página. Pode tirar a foto agora ou escolher uma que já está no aparelho (por exemplo, tirada no celular e passada para o computador)."}),
       escolheArquivo("ffc","ff","image/*","Escolher foto já salva",function(f){E.foto=f;E.fotoSt=null;mf.className="msg hide";manter(contagem)})];
-    if(E.foto)kf.push(linhaArq("Foto da folha: ",E.foto.name,E.fotoSt,"Enviar foto",async function(){var b;
-      try{b=await fotoJpg(E.foto)}catch(e){poe(mf,"t-bad",["Não foi possível abrir este arquivo como foto. Escolha outra foto ou digite a contagem."]);return}
-      var r=await enviar({action:"estEnviarFolha",b64:b},"Enviando...");
-      if(r.aviso){E.fotoSt="repetido";avisa("t-warn",[r.aviso],"mf");manter(contagem);return}
-      if(!r.ok){poe(mf,"t-bad",[r.erro]);return}
-      E.fotoSt="enviado";avisa("t-ok",["Pronto. A foto foi enviada.","A leitura não é na hora. Quando os números forem lidos, aparece no alto desta tela o aviso \"Falta conferir a foto da folha\", no celular e no computador. Nada entra no estoque antes de você conferir."],"mf");manter(contagem)}));
+    if(E.foto)kf.push(linhaArq("Foto da folha: ",E.foto.name,E.fotoSt,"Enviar foto",function(){enviaFoto()}));
     kf.push(mf);n.push(passo(2,"Fotografe e envie a folha preenchida",kf))}
+  n=n.concat(pendFolhas());
   // Consulta e correção, no fim e fechadas
   var b=[el("p",{cls:"pq",text:"Não precisa contar hoje. Use para adiantar ou corrigir algum."})];
   P.filter(function(p){return !ids[p.id]}).forEach(function(p){linhaConta({appendChild:function(x){b.push(x)}},p,ins2)});b.push(grande("Salvar contagem",salvarConta(ins2,m2,"m2")));b.push(m2);
@@ -473,18 +510,18 @@ function contagem(){
   (TODASC?rc:rc.slice(0,8)).forEach(function(x){var p=x[0],c=x[1],k=[el("div",{cls:"nm"},[el("div",{text:p.nome}),el("div",{cls:"un",text:"Contado em "+dataBr(c.d)+(c.o==="foto"?", pela foto":"")})]),el("span",{cls:"fr",text:qt(c.q)})];
     if(c.canc)k.push(el("span",{cls:"tag t-neu",text:"Cancelada"}));
     else if(CANC===c.k){k.push(bot("Confirmar cancelamento",async function(){var r=await enviar({action:"estCancelarContagem",k:c.k});CANC=null;
-        avisa(r.ok?"t-ok":"t-bad",[r.ok?"Pronto. Contagem cancelada: "+p.nome+", "+qt(c.q)+" de "+dataBr(c.d)+". Ela saiu das contas.":r.erro],"m3");manter(contagem)},true));k.push(bot("Não cancelar",function(){CANC=null;manter(contagem)}))}
+        avisa(r.ok?"t-ok":"t-bad",[r.ok?"Pronto. Contagem cancelada: "+p.nome+", "+qt(c.q)+" de "+dataBr(c.d)+". Ela saiu das contas.":r.erro],"m3");manter(contagem)}));k.push(bot("Não cancelar",function(){CANC=null;manter(contagem)}))}
     else k.push(bot("Cancelar",function(){CANC=c.k;manter(contagem)}));
     h.push(el("div",{cls:"row"},k))});
   if(rc.length>8)h.push(el("div",{cls:"acts"},[bot(TODASC?"Mostrar só as últimas":"Ver todas as contagens ("+rc.length+")",function(){TODASC=!TODASC;manter(contagem)})]));
   h.push(m3);n.push(fechado("rec","Contagens recentes: ver ou cancelar",h));
   var fs=folhas();if(fs.length||(FLASH&&FLASH[2]==="mfd")){var fk=[el("p",{cls:"pq",text:"Fotos enviadas que ainda não viraram contagem. Descarte a que foi enviada por engano."})];
     fs.forEach(function(d){var nl=leituras(d.k).length,k=[el("div",{cls:"nm"},[el("div",{text:"Foto enviada em "+quando(d)}),el("div",{cls:"un",text:nl?"Os números já foram lidos. Falta conferir.":"Esperando a leitura."})])];
-      if(DESC===d.k){k.push(bot("Confirmar: descartar",async function(){var r=await enviar({action:"estDescartarFolha",k:d.k});DESC=null;avisa(r.ok?"t-ok":"t-bad",[r.ok?"Pronto. Foto descartada. Nada dela entrou no estoque.":r.erro],"mfd");manter(contagem)},true));k.push(bot("Não descartar",function(){DESC=null;manter(contagem)}))}
+      if(DESC===d.k){k.push(bot("Confirmar: descartar",async function(){var r=await enviar({action:"estDescartarFolha",k:d.k});DESC=null;avisa(r.ok?"t-ok":"t-bad",[r.ok?"Pronto. Foto descartada. Nada dela entrou no estoque.":r.erro],"mfd");manter(contagem)}));k.push(bot("Não descartar",function(){DESC=null;manter(contagem)}))}
       else k.push(bot("Descartar foto",function(){DESC=d.k;manter(contagem)}));
       fk.push(el("div",{cls:"row"},k))});
     fk.push(mfd);n.push(fechado("fotos","Fotos da folha enviadas ("+fs.length+")",fk))}
-  var al={m1:m1,m2:m2,m3:m3,mfd:mfd,mf:mf}[FLASH?FLASH[2]:""]||mt;show(n,"inv");flash(al);
+  var al={m1:m1,m2:m2,m3:m3,mfd:mfd,mf:mf,md:md}[FLASH?FLASH[2]:""]||mt;show(n,"inv");flash(al);alvoPend();
 }
 
 // ---- Foto da folha de contagem: conferir e só então virar contagem ----
@@ -563,60 +600,64 @@ function mesmoDia(m,nome,datas,jas,fn){var d=datas[0];if(!d){fn(jas);return}
   function resp(v){return function(){jas[d]=v;mesmoDia(m,nome,datas.slice(1),jas,fn)}}
   pergunta(m,nome+" foi contado em "+dataBr(d)+", o mesmo dia em que esta mercadoria chegou. Quando contaram, ela já estava na loja?","Sim, já estava","Não, chegou depois",resp("sim"),resp("nao"))}
 function rep(r){return r.dobro?" "+r.dobro+" item(ns) parecem repetidos: responda no alto da tela Entrada de compra.":""}
-function pendCompra(m6,m7){var r=[],lidas=fotosNota().filter(function(d){return leitDoc(d.k).length}),esp=fotosNota().filter(function(d){return !leitDoc(d.k).length});
-  if(lidas.length)r.push(pend("Falta conferir a foto da nota",(lidas.length>1?"Há "+lidas.length+" fotos de nota ou pedido já lidas. A primeira foi enviada em "+quando(lidas[0])+".":"A foto da nota ou do pedido enviada em "+quando(lidas[0])+" já foi lida.")+" Os itens só entram no estoque depois que você conferir.",[grande("Conferir",function(){var k=lidas[0].k;ir(function(){conferirNota(k)})})]));
+function pendCompra(m6,m7){var r=[],esp=fotosNota().filter(function(d){return !leitDoc(d.k).length});
   if(S.aConf.length){var ca=pend("Esta compra é repetida? ("+S.aConf.length+")","Estes itens vieram de um documento, mas já existe uma entrada igual, com chegada perto da mesma data. Eles só entram no estoque depois da sua resposta.");
     S.aConf.forEach(function(x){var p=prod(x.id),n=p?p.nome:x.desc;
       function resp(l,jas){return async function(){var j=jas||{},r=await enviar({action:"estConfirmarItem",k:x.k,lancar:l,jas:j});
         if(r.perguntar){mesmoDia(m6,n,r.perguntar,j,function(v){resp(l,v)()});return}
         avisa(r.ok?"t-ok":"t-bad",[r.ok?(l?"Pronto. Entrada lançada: ":"Pronto. Não foi lançado de novo: ")+n+", "+qt(x.q)+".":r.erro],"m6");manter(compra)}}
-      ca.appendChild(el("div",{cls:"row"},[el("div",{cls:"nm"},[el("div",{text:n+": "+qt(x.q)}),el("div",{cls:"un",text:"Chegou em "+dataBr(x.d)+" - "+x.forn})]),el("div",{cls:"esc2"},[bot("É outra compra, lançar",resp(true)),bot("É a mesma, não lançar",resp(false))])]))});
-    ca.appendChild(m6);r.push(ca)}
+      ca.appendChild(el("div",{cls:"row"},[el("div",{cls:"nm"},[el("div",{text:n+": "+qt(x.q)}),el("div",{cls:"un",text:"Chegou em "+dataBr(x.d)+" - "+x.forn})]),el("div",{cls:"esc2"},[bot("É a mesma, não lançar",resp(false)),bot("É outra compra, lançar",resp(true))])]))});
+    ca.setAttribute("data-pend","aconf");ca.appendChild(m6);r.push(ca)}
   var ms=mesmas();
   if(ms.length){var cm=pend("Esta compra já foi lançada? ("+ms.length+")","O sistema leu o documento, mas ele parece uma compra que já entrou no estoque. Nada dele entrou ainda. Olhe o papel e responda.");
     ms.forEach(function(d){function resp(v){return async function(){var r=await enviar({action:"estResponderMesma",k:d.k,mesma:v});
         avisa(r.ok?"t-ok":"t-bad",[r.ok?(v?"Pronto. Não foi lançado de novo: "+d.nome+".":"Pronto. "+d.nome+" volta para a leitura e entra no estoque em até 5 minutos."):r.erro],"m7");manter(compra)}}
-      cm.appendChild(el("div",{cls:"row"},[el("div",{cls:"nm"},[el("div",{text:d.nome}),el("div",{cls:"un",text:d.mot+" É a mesma?"})]),el("div",{cls:"esc2"},[bot("É a mesma, não lançar",resp(true)),bot("É outra compra, lançar",resp(false))])]))});
+      cm.appendChild(el("div",{cls:"row","data-pend":"mesma-"+d.k},[el("div",{cls:"nm"},[el("div",{text:d.nome}),el("div",{cls:"un",text:d.mot+" É a mesma?"})]),el("div",{cls:"esc2"},[bot("É a mesma, não lançar",resp(true)),bot("É outra compra, lançar",resp(false))])]))});
     cm.appendChild(m7);r.push(cm)}
   var nl=naoLidos(),m5=novaMsg();
   if(nl.length){var c5=pend("Documento que o sistema não conseguiu ler ("+nl.length+")","Para a compra não ficar de fora, escolha \"Não tenho, vou digitar\" no passo 1 e digite os produtos. Depois marque o documento como resolvido.");
     nl.forEach(function(d){var k=[el("div",{cls:"nm"},[el("div",{text:d.nome+(d.tipo?" - "+d.tipo:"")}),el("div",{cls:"un",text:"Enviado em "+dataBr(d.env)+". Motivo: "+d.mot})])];
-      if(RESD===d.k){k.push(bot("Sim, já digitei a compra",async function(){var r=await enviar({action:"estResolverDocumento",k:d.k});RESD=null;avisa(r.ok?"t-ok":"t-bad",[r.ok?"Pronto. Documento marcado como resolvido: "+d.nome+".":r.erro],"mt");manter(compra)},true));k.push(bot("Ainda não",function(){RESD=null;manter(compra)}))}
+      if(RESD===d.k){k.push(bot("Sim, já digitei a compra",async function(){var r=await enviar({action:"estResolverDocumento",k:d.k});RESD=null;avisa(r.ok?"t-ok":"t-bad",[r.ok?"Pronto. Documento marcado como resolvido: "+d.nome+".":r.erro],"mt");manter(compra)}));k.push(bot("Ainda não",function(){RESD=null;manter(compra)}))}
       else k.push(bot("Marcar como resolvido",function(){RESD=d.k;manter(compra)}));
-      c5.appendChild(el("div",{cls:"row"},k))});r.push(c5)}
+      c5.appendChild(el("div",{cls:"row","data-pend":"nl-"+d.k},k))});r.push(c5)}
   var ag=S.docs.filter(function(d){return d.st==="AGUARDANDO"||d.st==="LENDO"}).concat(esp);
-  if(ag.length)r.push(pend("Esperando a leitura ("+ag.length+")","O arquivo é lido em até 5 minutos. A foto é lida depois, e então aparece aqui o aviso para conferir.",ag.map(function(d){return el("div",{cls:"row"},[el("div",{cls:"nm"},[el("div",{text:d.nome}),el("div",{cls:"un",text:"Chegou em "+dataBr(d.dc)+". Enviado em "+quando(d)+"."})])])}).concat([bot("Ver se já foi lido",async function(){var r=await atualiza();if(r.erro)avisa("t-bad",[r.erro],"mt");manter(compra)})])));
+  if(ag.length)r.push(pend("Esperando a leitura ("+ag.length+")","O arquivo é lido em até 5 minutos. A foto é lida depois, e então aparece no alto desta tela o aviso para conferir.",ag.map(function(d){return el("div",{cls:"row"},[el("div",{cls:"nm"},[el("div",{text:d.nome}),el("div",{cls:"un",text:"Chegou em "+dataBr(d.dc)+". Enviado em "+quando(d)+"."})])])}).concat([bot("Ver se já foi lido",async function(){var r=await atualiza();if(r.erro)avisa("t-bad",[r.erro],"mt");manter(compra)})])));
   return r}
 function compra(){
   if(!KEEP)DIAC=hoje();if(!E.modo&&MODOE)E.modo=MODOE;
-  var mt=novaMsg(),m=novaMsg(),m3=novaMsg(),m4=novaMsg(),m6=novaMsg(),m7=novaMsg(),mfd=novaMsg(),n=geral("compra").concat(pendCompra(m6,m7));
+  var mt=novaMsg(),m=novaMsg(),m3=novaMsg(),m4=novaMsg(),m6=novaMsg(),m7=novaMsg(),mfd=novaMsg(),mp=novaMsg(),mdg=novaMsg(),n=geral("compra");
   n.push(titulo("Entrada de compra","avisar o sistema de tudo o que chegou. Com a compra e a contagem, o sistema calcula sozinho quanto de cada produto saiu.",null,[mt]));
-  n.push(passo(1,"Você tem a nota ou o pedido?",[escolha("Tenho a nota ou o pedido","Não tenho, vou digitar",E.modo==="doc"?1:E.modo==="dig"?2:0,function(){E.modo=MODOE="doc";manter(compra)},function(){E.modo=MODOE="dig";manter(compra)})]));
+  var ee=escolha("Tenho a nota ou o pedido","Não tenho, vou digitar",E.modo==="doc"?1:E.modo==="dig"?2:0,function(){E.modo=MODOE="doc";manter(compra)},function(){
+      if(E.arq&&!E.arqSt){var ft=ehFoto(E.arq);pergunta(mp,["Você escolheu "+(ft?"a foto ":"o arquivo ")+E.arq.name+" e ainda não enviou.","Se digitar a compra sem enviar, "+(ft?"ela fica":"ele fica")+" de fora. O que fazer com "+(ft?"a foto?":"o arquivo?")],"Enviar agora","Descartar e digitar",function(){enviaArq("dig")},function(){E.arq=null;E.arqSt=null;E.modo=MODOE="dig";manter(compra)});return}
+      E.modo=MODOE="dig";manter(compra)});ee.setAttribute("data-esconde","");
+  n.push(passo(1,"Você tem a nota ou o pedido?",[ee,mp]));
+  function enviaArq(depois){var b=app.querySelector(".row.arq button");if(b){b._depois=depois;b.click()}}
   if(E.modo==="doc"){
-    var fd=el("input",{type:"date",id:"ad",value:E.ad||hoje(),max:hoje()});fd.onchange=fd.oninput=function(){E.ad=fd.value;m.className="msg hide"};
+    var fd=el("input",{type:"date",id:"ad",value:E.ad||hoje(),max:hoje()});fd.onchange=fd.oninput=function(){E.ad=fd.value;if(!fechaPerg(m,"Você mudou o dia da chegada. A pergunta foi fechada. Clique de novo em Enviar documento."))m.className="msg hide"};
     n.push(passo(2,"Em que dia a mercadoria chegou?",[campo("Chegou em",fd)]));
     var k3=[el("p",{cls:"pq",text:"Envie só um dos dois: a nota ou o pedido. Serve o arquivo (XML ou PDF) ou uma foto do papel. A foto é lida depois, e você confere antes de entrar no estoque."}),
       escolheArquivo("arqc","arq",".xml,.pdf,image/*","Escolher arquivo ou foto",function(f){E.arq=f;E.arqSt=null;m.className="msg hide";manter(compra)})];
-    async function manda(f,dc,ja){var b,foto=ehFoto(f);
+    async function manda(f,dc,ja,depois){var b,foto=ehFoto(f),am=depois?"mdg":"m";
       try{b=foto?await fotoJpg(f):await lerArquivo(f)}catch(e){poe(m,"t-bad",[foto?"Não foi possível abrir esta foto. Tire outra ou digite a compra.":"Não foi possível abrir o arquivo. Escolha de novo."]);return}
       var r=await enviar({action:"estEnviarDocumento",nome:f.name,b64:b,chegada:dc,ja:ja||"",foto:foto},"Enviando...");
-      if(r.perguntar){pergunta(m,"Houve contagem em "+dataBr(dc)+". Quando a contagem foi feita, a mercadoria deste documento já estava na loja?","Sim, já estava","Não, chegou depois",function(){manda(f,dc,"sim")},function(){manda(f,dc,"nao")});return}
-      if(r.aviso){E.arqSt="repetido";avisa("t-warn",[r.aviso],"m");manter(compra);return}
+      if(r.perguntar){pergunta(m,"Houve contagem em "+dataBr(dc)+". Quando a contagem foi feita, a mercadoria deste documento já estava na loja?","Sim, já estava","Não, chegou depois",function(){manda(f,dc,"sim",depois)},function(){manda(f,dc,"nao",depois)});return}
+      if(r.aviso){E.arqSt="repetido";if(depois)E.modo=MODOE="dig";avisa("t-warn",[r.aviso],am);manter(compra);return}
       if(!r.ok){poe(m,"t-bad",[r.erro]);return}
-      E.arqSt="enviado";SUJO=false;avisa("t-ok",foto?["Pronto. A foto foi enviada, com chegada em "+dataBr(dc)+".","A leitura não é na hora. Quando os itens forem lidos, aparece no alto desta tela o aviso \"Falta conferir a foto da nota\", no celular e no computador. Nada entra no estoque antes de você conferir."]:["Pronto. Documento recebido: "+f.name+", chegada em "+dataBr(dc)+".","O sistema lê em até 5 minutos. O resultado aparece em \"Documentos lidos\", no fim desta tela."],"m");manter(compra)}
-    if(E.arq)k3.push(linhaArq(ehFoto(E.arq)?"Foto: ":"Arquivo: ",E.arq.name,E.arqSt,"Enviar documento",function(){if(virou(m))return;var f=E.arq,dc=fd.value;
+      if(depois)E.modo=MODOE="dig";
+      E.arqSt="enviado";SUJO=false;avisa("t-ok",(foto?["Pronto. A foto foi enviada, com chegada em "+dataBr(dc)+".","A leitura não é na hora. Quando os itens forem lidos, aparece no alto desta tela a caixa \"Você tem ... para resolver\", com o botão Conferir, no celular e no computador. Nada entra no estoque antes de você conferir."]:["Pronto. Documento recebido: "+f.name+", chegada em "+dataBr(dc)+".","O sistema lê em até 5 minutos. O resultado aparece em \"Documentos lidos\", no fim desta tela."]).concat(depois?["Agora digite abaixo o que chegou sem nota."]:[]),am);manter(compra)}
+    if(E.arq)k3.push(linhaArq(ehFoto(E.arq)?"Foto: ":"Arquivo: ",E.arq.name,E.arqSt,"Enviar documento",function(){var depois=this._depois;this._depois=null;if(virou(m))return;var f=E.arq,dc=fd.value;
       if(!f){poe(m,"t-bad",["Escolha a nota ou o pedido antes de enviar."]);return}
       if(!ehFoto(f)&&!/\.(xml|pdf)$/i.test(f.name)){poe(m,"t-bad",["Envie a nota ou o pedido em XML, em PDF ou em foto."]);return}
       if(f.size>8e6&&!ehFoto(f)){poe(m,"t-bad",["O arquivo é grande demais (o limite é 8 MB). Escolha \"Não tenho, vou digitar\" no passo 1."]);return}
       if(!dc||dc>hoje()){poe(m,"t-bad",["Confira a data em que a mercadoria chegou. Ela não pode ser depois de hoje."]);return}
-      manda(f,dc)}));
+      manda(f,dc,"",depois)}));
     k3.push(m);n.push(passo(3,"Escolha e envie a nota ou o pedido",k3))}
   if(E.modo==="dig"){
     var sp=selProdutos("cp"),iq=el("input",{type:"text",inputmode:"numeric",autocomplete:"off",id:"cq"}),idt=el("input",{type:"date",id:"cd",value:hoje(),max:hoje()});
-    [sp,iq,idt].forEach(function(e){e.oninput=e.onchange=function(){DUP=null;m3.className="msg hide"}});
-    n.push(passo(2,"Diga o que chegou",[el("p",{cls:"pq",text:"Um produto de cada vez. Depois de salvar, a tela fica pronta para o próximo."}),el("div",{cls:"f"},[campo("Produto",sp),campo("Quantidade que chegou",iq),campo("Chegou em",idt)])]));
+    [sp,iq,idt].forEach(function(e){e.oninput=e.onchange=function(){DUP=null;if(!fechaPerg(m3,"Você mudou o que foi digitado. A pergunta foi fechada. Clique de novo em Salvar entrada."))m3.className="msg hide"}});
+    n.push(passo(2,"Diga o que chegou",[mdg,el("p",{cls:"pq",text:"Um produto de cada vez. Depois de salvar, a tela fica pronta para o próximo."}),el("div",{cls:"f"},[campo("Produto",sp),campo("Quantidade que chegou",iq),campo("Chegou em",idt)])]));
     async function tenta(p,q,dc,ja){var ch=p.id+"|"+q+"|"+dc,r=await enviar({action:"estSalvarEntrada",id:p.id,q:q,chegada:dc,ja:ja||"",confirmaDobro:DUP===ch});
-      if(r.dobro){pergunta(m3,["Já existe uma entrada de "+q+" de "+p.nome+" com chegada perto dessa data. É outra compra?"],"É outra compra, salvar","É a mesma, não salvar",function(){DUP=ch;tenta(p,q,dc,ja)},function(){DUP=null;poe(m3,"t-ok",["Nada foi salvo. A entrada que já existia continua valendo."])});return}
+      if(r.dobro){pergunta(m3,["Já existe uma entrada de "+q+" de "+p.nome+" com chegada perto dessa data. É outra compra?"],"É a mesma, não salvar","É outra compra, salvar",function(){DUP=null;poe(m3,"t-ok",["Nada foi salvo. A entrada que já existia continua valendo."])},function(){DUP=ch;tenta(p,q,dc,ja)});return}
       if(r.perguntar){pergunta(m3,p.nome+" foi contado em "+dataBr(dc)+". Quando você contou, essa mercadoria já estava na loja?","Sim, já estava","Não, chegou depois",function(){tenta(p,q,dc,"sim")},function(){tenta(p,q,dc,"nao")});return}
       if(!r.ok){poe(m3,"t-bad",[r.erro]);return}
       DUP=null;SUJO=false;var u=ult(p.id),tx="Pronto. Entrada salva: "+p.nome+", "+q+" ("+p.un+"), chegou em "+dataBr(dc)+".";
@@ -627,32 +668,46 @@ function compra(){
       if(q===null||q===0){poe(m3,"t-bad",["Digite a quantidade que chegou, em número inteiro, sem ponto nem vírgula."]);return}
       if(!dc||dc>hoje()){poe(m3,"t-bad",["Confira a data em que a mercadoria chegou. Ela não pode ser depois de hoje."]);return}
       tenta(p,q,dc)}),m3]))}
+  // Rodada 4 (D3): as pendências completas ficam logo depois da tarefa; a caixa do alto leva até cada uma
+  n=n.concat(pendCompra(m6,m7));
   // Consulta e correção
   var todas=S.compras.slice().sort(function(a,b){return b.k-a.k}),c3=[el("p",{cls:"pq",text:"Lançou errado? Clique em Cancelar na linha. A entrada continua no histórico, marcada como cancelada."})];
   if(!todas.length)c3.push(el("p",{cls:"pq",text:"Nenhuma entrada lançada ainda."}));
   (TODAS?todas:todas.slice(0,8)).forEach(function(c){var p=prod(c.id);if(!p)return;var k=[el("div",{cls:"nm"},[el("div",{text:p.nome}),el("div",{cls:"un",text:"Chegou em "+dataBr(c.dc)+" - "+(c.o==="documento"?"lido de documento":"digitado")})]),el("span",{cls:"fr",text:"+ "+qt(c.q)})];
     if(c.canc)k.push(el("span",{cls:"tag t-neu",text:"Cancelada"}));
     else if(CANC===c.k){k.push(bot("Confirmar cancelamento",async function(){var r=await enviar({action:"estCancelarEntrada",k:c.k});CANC=null;
-        avisa(r.ok?"t-ok":"t-bad",[r.ok?"Pronto. Entrada cancelada: "+p.nome+", "+qt(c.q)+".":r.erro],"m4");manter(compra)},true));k.push(bot("Não cancelar",function(){CANC=null;manter(compra)}))}
+        avisa(r.ok?"t-ok":"t-bad",[r.ok?"Pronto. Entrada cancelada: "+p.nome+", "+qt(c.q)+".":r.erro],"m4");manter(compra)}));k.push(bot("Não cancelar",function(){CANC=null;manter(compra)}))}
     else k.push(bot("Cancelar",function(){CANC=c.k;manter(compra)}));
     c3.push(el("div",{cls:"row"},k))});
   if(todas.length>8)c3.push(el("div",{cls:"acts"},[bot(TODAS?"Mostrar só as últimas":"Ver todas as entradas ("+todas.length+")",function(){TODAS=!TODAS;manter(compra)})]));
   c3.push(m4);n.push(fechado("ent","Últimas entradas: ver ou cancelar",c3));
-  var ok=S.docs.filter(function(d){return d.st==="LIDO"||d.st==="DUPLICADO"}),c4=[el("p",{cls:"pq",text:"O que entrou no estoque e o que ficou em não cadastrados, sem entrar."})];
+  var ok=S.docs.filter(function(d){return d.st==="LIDO"||d.st==="DUPLICADO"||d.st==="DESFEITO"}),ml=novaMsg(),c4=[el("p",{cls:"pq",text:"O que entrou no estoque e o que ficou em não cadastrados, sem entrar. Errou a resposta ou o documento era repetido? Use o botão na linha."})];
   if(!ok.length)c4.push(el("p",{cls:"pq",text:"Nenhum documento lido ainda."}));
   ok.slice(-8).reverse().forEach(function(d){var tx="Chegou em "+dataBr(d.dc)+(d.forn?" - "+d.forn:"")+". ",id=String(d.k);
-    if(d.st==="DUPLICADO")tx+=d.mot;else{var en=S.compras.filter(function(c){return c.doc===id&&!c.canc&&prod(c.id)}).map(function(c){return prod(c.id).nome+": "+qt(c.q)}),fora=soma(S.naoCad,function(g){return g.itens.filter(function(x){return x.doc===id}).length}),cf=S.aConf.filter(function(x){return x.doc===id}).length;
+    if(d.st!=="LIDO")tx+=d.mot;else{var en=S.compras.filter(function(c){return c.doc===id&&!c.canc&&prod(c.id)}).map(function(c){return prod(c.id).nome+": "+qt(c.q)}),fora=soma(S.naoCad,function(g){return g.itens.filter(function(x){return x.doc===id}).length}),cf=S.aConf.filter(function(x){return x.doc===id}).length;
       tx+="Entrou: "+(en.length?en.join("; "):"nenhum produto cadastrado")+(fora?". "+fora+" item(ns) estão em não cadastrados, em Produtos":"")+(cf?". "+cf+" item(ns) esperam a sua resposta, no alto desta tela":"")+"."}
-    c4.push(el("div",{cls:"row"},[el("div",{cls:"nm"},[el("div",{text:d.nome+(d.tipo&&d.tipo!==FOTO_T?" - "+d.tipo:"")}),el("div",{cls:"un",text:tx})]),d.st==="LIDO"?el("span",{cls:"tag t-ok",text:"Lido"}):el("span",{cls:"tag t-neu",text:"Repetido"})]))});
-  n.push(fechado("lidos","Documentos lidos ("+ok.length+")",c4));
+    var k=[el("div",{cls:"nm"},[el("div",{text:d.nome+(d.tipo&&d.tipo!==FOTO_T?" - "+d.tipo:"")}),el("div",{cls:"un",text:tx})]),d.st==="LIDO"?el("span",{cls:"tag t-ok",text:"Lido"}):d.st==="DESFEITO"?el("span",{cls:"tag t-neu",text:"Desfeito"}):el("span",{cls:"tag t-neu",text:"Repetido"})];
+    if(d.st==="DUPLICADO"&&d.mesma==="mesma"){
+      if(MUDA===d.k)k.push(el("div",{cls:"perg2"},[el("div",{cls:"fr",text:"Lançar esta compra no estoque? Você tinha respondido que era a mesma de outro documento. "+(d.tipo===FOTO_T?"A foto volta para a conferência, e os itens entram depois que você confirmar.":"O documento volta para a leitura e entra em até 5 minutos, sem outra pergunta.")}),
+        el("div",{cls:"esc2"},[bot("Não lançar",function(){MUDA=null;manter(compra)}),bot("Sim, era outra compra",async function(){var r=await enviar({action:"estMudarResposta",k:d.k,confirmado:true});MUDA=null;
+          if(r.ok&&r.foto){SUJO=false;irPara(function(){conferirNota(d.k)});return}
+          avisa(r.ok?"t-ok":"t-bad",[r.ok?"Pronto. "+d.nome+" volta para a leitura e entra no estoque em até 5 minutos, de uma vez, sem outra pergunta.":r.erro],"ml");manter(compra)})])]));
+      else k.push(bot("Era outra compra: lançar",function(){MUDA=d.k;DESF2=null;manter(compra)}))}
+    if(d.st==="LIDO"&&d.tipo!==FOLHA_T){var ne=S.compras.filter(function(c){return c.doc===id&&!c.canc}).length,nn=soma(S.naoCad,function(g){return g.itens.filter(function(x){return x.doc===id}).length})+S.aConf.filter(function(x){return x.doc===id}).length;
+      if(DESF2===d.k)k.push(el("div",{cls:"perg2"},[el("div",{cls:"fr",text:"Desfazer o lançamento de "+d.nome+"? "+(ne?ne+" entrada(s) saem do estoque":"Nenhuma entrada sai do estoque")+(nn?" e "+nn+" item(ns) saem de não cadastrados":"")+". Fica registrado no histórico."}),
+        el("div",{cls:"esc2"},[bot("Não desfazer",function(){DESF2=null;manter(compra)}),bot("Sim, desfazer",async function(){var r=await enviar({action:"estDesfazerDocumento",k:d.k,confirmado:true});DESF2=null;
+          avisa(r.ok?"t-ok":"t-bad",[r.ok?"Pronto. Lançamento desfeito: "+d.nome+". "+r.entradas+" entrada(s) saíram do estoque"+(r.itens?" e "+r.itens+" item(ns) saíram de não cadastrados":"")+".":r.erro],"ml");manter(compra)})])]));
+      else k.push(bot("Desfazer este lançamento",function(){DESF2=d.k;MUDA=null;manter(compra)}))}
+    c4.push(el("div",{cls:"row","data-v":"lido|"+d.k+"|"+(MUDA===d.k||DESF2===d.k?"p":"")},k))});
+  c4.push(ml);n.push(fechado("lidos","Documentos lidos ("+ok.length+")",c4));
   var fs=fotosNota();if(fs.length||(FLASH&&FLASH[2]==="mfd")){var fk=[el("p",{cls:"pq",text:"Fotos de nota ou pedido que ainda não foram conferidas. Descarte a que foi enviada por engano."})];
     fs.forEach(function(d){var k=[el("div",{cls:"nm"},[el("div",{text:"Foto enviada em "+quando(d)}),el("div",{cls:"un",text:(leitDoc(d.k).length?"Já lida. Falta conferir.":"Esperando a leitura.")+" Chegada: "+dataBr(d.dc)+"."})])];
-      if(DESC===d.k){k.push(bot("Confirmar: descartar",async function(){var r=await enviar({action:"estDescartarFotoNota",k:d.k});DESC=null;avisa(r.ok?"t-ok":"t-bad",[r.ok?"Pronto. Foto descartada. Nada dela entrou no estoque.":r.erro],"mfd");manter(compra)},true));k.push(bot("Não descartar",function(){DESC=null;manter(compra)}))}
+      if(DESC===d.k){k.push(bot("Confirmar: descartar",async function(){var r=await enviar({action:"estDescartarFotoNota",k:d.k});DESC=null;avisa(r.ok?"t-ok":"t-bad",[r.ok?"Pronto. Foto descartada. Nada dela entrou no estoque.":r.erro],"mfd");manter(compra)}));k.push(bot("Não descartar",function(){DESC=null;manter(compra)}))}
       else k.push(bot("Descartar foto",function(){DESC=d.k;manter(compra)}));
       fk.push(el("div",{cls:"row"},k))});
     fk.push(mfd);n.push(fechado("fotosn","Fotos de nota enviadas ("+fs.length+")",fk))}
-  var al={m:m,m3:m3,m4:m4,m6:m6,mfd:mfd,m7:m7}[FLASH?FLASH[2]:""]||mt;if(FLASH&&FLASH[2]==="m7"&&!mesmas().length)al=mt;if(FLASH&&FLASH[2]==="m6"&&!S.aConf.length)al=mt;
-  show(n,"compra");flash(al)}
+  var al={m:m,m3:m3,m4:m4,m6:m6,mfd:mfd,m7:m7,ml:ml,mdg:mdg}[FLASH?FLASH[2]:""]||mt;if(FLASH&&FLASH[2]==="m7"&&!mesmas().length)al=mt;if(FLASH&&FLASH[2]==="m6"&&!S.aConf.length)al=mt;
+  show(n,"compra");flash(al);alvoPend()}
 
 // ---- Foto de nota ou pedido: conferir e só então lançar ----
 function conferirNota(k){
@@ -663,25 +718,29 @@ function conferirNota(k){
   if(!E.itens){var cab=ls[0]||{};E.forn=cab.forn||"";E.dd=cab.data||"";E.dc=d.dc;
     E.itens=ls.filter(function(x){return x.desc||x.q!==null}).map(function(x){return{desc:x.desc,un:x.un,q:x.duv||x.q===null?"":qt(x.q),v:x.duv||x.v===null?"":br4(x.v),duv:x.duv||x.q===null}})}
   n.push(titulo("Conferir a foto da nota","ter certeza de que o que foi lido da foto é o que está no papel. Só depois de você confirmar os itens entram no estoque, como se a nota tivesse sido lida pelo sistema."));
-  if(!E.itens.length&&!E.tirado)n.push(el("div",{cls:"card"},[el("div",{cls:"msg t-warn",text:"A foto não pôde ser lida. Acrescente os itens abaixo, olhando o papel, ou volte e descarte a foto."})]));
+  function vivos(){return E.itens.filter(function(x){return !x.fora})}
+  var lin=el("div",{cls:"card linhaop qtd topo"},[el("b",{text:vivos().length+(vivos().length===1?" item lido":" itens lidos")}),bot("Ir para confirmar",function(){var c=document.getElementById("confirmar");c.scrollIntoView({block:"start"})})]);n.unshift(lin);
+  if(!E.itens.length)n.push(el("div",{cls:"card"},[el("div",{cls:"msg t-warn",text:"A foto não pôde ser lida. Acrescente os itens abaixo, olhando o papel, ou volte e descarte a foto."})]));
   var f1=el("input",{type:"text",id:"nf",value:E.forn}),f2=el("input",{type:"date",id:"ndd",value:E.dd,max:hoje()}),f3=el("input",{type:"date",id:"ndc",value:E.dc,max:hoje()});
-  f1.oninput=function(){E.forn=f1.value};f2.oninput=f2.onchange=function(){E.dd=f2.value};f3.oninput=f3.onchange=function(){E.dc=f3.value};
+  function mudou(){fechaPerg(m,"Você mudou a nota depois da pergunta. A pergunta foi fechada, e nada foi lançado. Confira e clique de novo em Confirmar e lançar.")}
+  f1.oninput=function(){E.forn=f1.value;mudou()};f2.oninput=f2.onchange=function(){E.dd=f2.value;mudou()};f3.oninput=f3.onchange=function(){E.dc=f3.value;mudou()};
   n.push(passo(1,"Confira o fornecedor e as datas",[el("div",{cls:"f"},[campo("Fornecedor",f1),campo("Data da nota ou do pedido",f2),campo("Chegou em",f3)])]));
   // Rodada 3: item que aparece duas vezes (mesma descrição e mesma unidade) é avisado
-  function duas(it){var c=apert(it.desc)+"|"+apert(it.un);return !!apert(it.desc)&&E.itens.filter(function(x){return apert(x.desc)+"|"+apert(x.un)===c}).length>1}
+  function duas(it){var c=apert(it.desc)+"|"+apert(it.un);return !it.fora&&!!apert(it.desc)&&vivos().filter(function(x){return apert(x.desc)+"|"+apert(x.un)===c}).length>1}
   var c3=passo(3,"Confirme",[]);c3.id="confirmar";
-  var b=passo(2,"Compare cada item com o papel",[el("div",{cls:"linhaop qtd"},[el("b",{text:E.itens.length+(E.itens.length===1?" item":" itens")}),bot("Ir para confirmar",function(){document.getElementById("confirmar").scrollIntoView({block:"start"})})]),
+  var b=passo(2,"Compare cada item com o papel",[
     el("p",{cls:"pq",text:"Os valores que deixaram dúvida estão em branco, para você olhar no papel e digitar. Valor unitário: o preço de 1 na nota, com até 4 casas (pode ficar em branco se não aparecer)."}),verFoto(k,refaz,mv),mv]);
   if(VERFOTO)b.appendChild(el("img",{src:"data:image/jpeg;base64,"+VERFOTO,alt:"Foto da nota ou do pedido",cls:"foto"}));
   if(E.itens.some(duas))b.appendChild(el("div",{cls:"msg t-warn",text:"Apareceu duas vezes: há item com a mesma descrição e a mesma unidade. Confira no papel. Se foi lido duas vezes, tire um deles."}));
-  function desfazer(){return el("div",{cls:"row tirado","data-v":"tirado|"+E.tirado.i+"|"+E.tirado.it.desc},[el("div",{cls:"nm"},[el("div",{text:"Item tirado: "+(E.tirado.it.desc||"sem descrição")+"."})]),bot("Desfazer",function(){E.itens.splice(E.tirado.i,0,E.tirado.it);E.tirado=null;refaz()})])}
-  E.itens.forEach(function(it,i){
-    if(E.tirado&&E.tirado.i===i)b.appendChild(desfazer());
-    function inp(c,id,mode,rot){var x=el("input",{type:"text",id:id+i,value:it[c],autocomplete:"off","aria-label":rot+" do item "+(i+1)});if(mode)x.setAttribute("inputmode",mode);x.oninput=function(){it[c]=x.value;x.className="";};return el("div",{cls:"cp c-"+c},[el("label",{for:id+i,text:rot}),x])}
-    var cab=el("div",{cls:"itc"},[el("b",{text:"Item "+(i+1)}),it.duv?el("span",{cls:"tag t-warn",text:"Confira"}):null,duas(it)?el("span",{cls:"tag t-warn",text:"Apareceu duas vezes: confira no papel"}):null]),tb=bot("Tirar",function(){E.tirado={it:E.itens.splice(i,1)[0],i:i};SUJO=true;refaz()});tb.className="itx";
+  // Rodada 4 (D6): o item tirado fica no lugar, com o seu Desfazer, até a confirmação
+  var nv=0;E.itens.forEach(function(it,i){
+    if(it.fora){b.appendChild(el("div",{cls:"row tirado","data-v":"tirado|"+i},[el("div",{cls:"nm"},[el("div",{text:"Item tirado: "+(it.desc||"sem descrição")+"."})]),bot("Desfazer",function(){it.fora=false;mudou();refaz()})]));return}
+    var no=++nv;it.no=no;
+    // Rodada 4 (D10): a descrição quebra a linha e aparece inteira, sem rolar dentro do campo
+    function inp(c,id,mode,rot){var x=el(c==="desc"?"textarea":"input",{id:id+i,autocomplete:"off","aria-label":rot+" do item "+no});if(c==="desc"){x.rows=1;x.value=it[c];x.className="cresce"}else{x.type="text";x.value=it[c]}if(mode)x.setAttribute("inputmode",mode);x.oninput=function(){it[c]=x.value;x.className=c==="desc"?"cresce":"";if(c==="desc")cresce(x);mudou()};return el("div",{cls:"cp c-"+c},[el("label",{for:id+i,text:rot}),x])}
+    var cab=el("div",{cls:"itc"},[el("b",{text:"Item "+no}),it.duv?el("span",{cls:"tag t-warn",text:"Confira"}):null,duas(it)?el("span",{cls:"tag t-warn",text:"Apareceu duas vezes: confira no papel"}):null]),tb=bot("Tirar",function(){it.fora=true;SUJO=true;refaz()});tb.className="itx";
     b.appendChild(el("div",{cls:"item itl"},[cab,tb,inp("desc","id","","Descrição"),inp("un","iu","","Unidade"),inp("q","iq","decimal","Quantidade"),inp("v","iv","decimal","Valor unitário (R$)")]))});
-  if(E.tirado&&E.tirado.i>=E.itens.length)b.appendChild(desfazer());
-  b.appendChild(el("div",{cls:"acts"},[bot("Acrescentar item",function(){E.tirado=null;E.itens.push({desc:"",un:"",q:"",v:"",duv:false});SUJO=true;refaz()})]));
+  b.appendChild(el("div",{cls:"acts"},[bot("Acrescentar item",function(){E.itens.push({desc:"",un:"",q:"",v:"",duv:false});SUJO=true;refaz()})]));
   n.push(b);
   async function grava(dados){var r=await enviar(dados);
     if(r.perguntar){mesmoDia(m,"Um produto desta nota",r.perguntar,dados.jas,function(j){dados.jas=j;grava(dados)});return}
@@ -699,17 +758,17 @@ function conferirNota(k){
     if(!E.forn.trim()){poe(m,"t-bad",["Escreva o nome do fornecedor."]);return}
     if(E.dd&&E.dd>hoje()){poe(m,"t-bad",["A data da nota não pode ser depois de hoje."]);return}
     if(!E.dc||E.dc>hoje()){poe(m,"t-bad",["Confira o dia em que a mercadoria chegou. Ele não pode ser depois de hoje."]);return}
-    if(!E.itens.length){poe(m,"t-bad",["A lista de itens está vazia. Acrescente os itens ou volte e descarte a foto."]);return}
-    E.itens.forEach(function(it,i){var q=num(it.q),v=String(it.v).trim()===""?null:valor4(it.v),ruim=[];
+    if(!vivos().length){poe(m,"t-bad",["A lista de itens está vazia. Acrescente os itens ou volte e descarte a foto."]);return}
+    E.itens.forEach(function(it,i){if(it.fora)return;var q=num(it.q),v=String(it.v).trim()===""?null:valor4(it.v),ruim=[];
       if(!it.desc.trim())ruim.push("descrição");if(!it.un.trim())ruim.push("unidade");if(q===null||q<=0)ruim.push("quantidade");if(String(it.v).trim()!==""&&v===null)ruim.push("valor (até 4 casas)");
-      if(ruim.length){er.push("Item "+(i+1)+": "+ruim.join(", ")+".");["id","iu","iq","iv"].forEach(function(p,j){if(ruim.some(function(x){return x.indexOf(["descrição","unidade","quantidade","valor"][j])===0})){var x=document.getElementById(p+i);if(x)x.className="err"}})}
+      if(ruim.length){er.push("Item "+it.no+": "+ruim.join(", ")+".");["id","iu","iq","iv"].forEach(function(p,j){if(ruim.some(function(x){return x.indexOf(["descrição","unidade","quantidade","valor"][j])===0})){var x=document.getElementById(p+i);if(x)x.className=p==="id"?"cresce err":"err"}})}
       itens.push({desc:it.desc,un:it.un,q:q,v:v})});
     if(er.length){poe(m,"t-bad",["Nada foi lançado. Corrija:"].concat(er));return}
-    var rep=E.itens.filter(duas).map(function(it){return it.desc+" ("+it.un+")"}).filter(function(x,i,a){return a.indexOf(x)===i});
+    var rep=vivos().filter(duas).map(function(it){return it.desc+" ("+it.un+")"}).filter(function(x,i,a){return a.indexOf(x)===i});
     if(rep.length&&CONF.rep!==rep.join("|")){pergunta(m,["Apareceu duas vezes: "+rep.join("; ")+".","Conferiu no papel? Se o item foi lido duas vezes, tire um deles antes de lançar."],"São dois itens, lançar","Vou conferir",function(){CONF.rep=rep.join("|");bl.onclick()},function(){});return}
     grava({action:"estConfirmarFotoNota",k:k,forn:E.forn,data:E.dd||"",chegada:E.dc,itens:itens,jas:{}})});
   [el("p",{cls:"pq",text:"Os itens só entram no estoque depois deste botão."}),bl,m].forEach(function(x){c3.appendChild(x)});n.push(c3);
-  show(n,"compra")}
+  show(n,"compra");tamanhos()}
 
 // ---- Resumo do estoque ----
 function quadroMov(mv){var dif=mv.te-mv.ts,k=[el("p",{cls:"fr",text:mv.med+" de "+P.length+" produtos foram recontados no período."}),el("p",{cls:"fr",text:"Chegou R$ "+br(mv.te)+" e saiu R$ "+br(mv.ts)+", entre as contagens, a preço de custo."})];
@@ -760,6 +819,11 @@ function notaDif(p){var e=ultNota(p.id);if(!e)return null;var v=Math.round(e.v*1
 function concs(id){var g={};S.conc.filter(function(c){return c.id===id&&!c.canc}).forEach(function(c){var x=g[c.nome];if(!x||c.d>x.d||(c.d===x.d&&c.k>x.k))g[c.nome]=c});
   return Object.keys(g).map(function(k){return g[k]}).sort(function(a,b){return a.preco-b.preco})}
 function faixa(id){var v=concs(id).filter(function(c){return !c.conf});if(!v.length)return null;return{a:v[0].preco,b:v[v.length-1].preco,n:v.length,d:v.reduce(function(m,c){return c.d<m?c.d:m},v[0].d)}}
+// Rodada 4 (D4): a mesma conta para Guardar e Corrigir: muito diferente do preço da loja ou dos outros concorrentes
+function concEstranho(id,nome,v){var p=prod(id),ou=concs(id).filter(function(c){return apert(c.nome)!==apert(nome)}).map(function(c){return c.preco}).sort(function(a,b){return a-b}),md=ou.length?ou[Math.floor(ou.length/2)]:0;
+  function longe(a,b){return b>0&&(a>3*b||a*3<b)}
+  if(!longe(v,p.preco)&&!longe(v,md))return null;
+  return["É isso mesmo? "+nome+": R$ "+br(v)+".","O preço da loja é R$ "+br(p.preco)+(md?" e o dos outros concorrentes fica perto de R$ "+br(md):"")+"."]}
 function nomesConc(){var s={};S.conc.forEach(function(c){s[c.nome]=1});return Object.keys(s).sort()}
 var CCONC=null,CONFC=null;   // rodada 3: preço de concorrente sendo corrigido ou cancelado; preço estranho já confirmado
 function preco(id){
@@ -807,10 +871,11 @@ function preco(id){
     // Rodada 3: o mesmo nome escrito com maiúsculas ou acentos diferentes é o mesmo concorrente
     nomesConc().forEach(function(x){if(apert(x)===apert(nome))nome=x});
     // Preço muito diferente do da loja ou dos outros concorrentes: pergunta antes de guardar (1250 querendo 12,50)
-    var ou=concs(id).filter(function(c){return c.nome!==nome}).map(function(c){return c.preco}).sort(function(a,b){return a-b}),md=ou.length?ou[Math.floor(ou.length/2)]:0;
-    function longe(a,b){return b>0&&(a>3*b||a*3<b)}
-    if((longe(v,p.preco)||longe(v,md))&&CONFC!==nome+"|"+v){pergunta(mc,["É isso mesmo? "+nome+": R$ "+br(v)+".","O preço da loja é R$ "+br(p.preco)+(md?" e o dos outros concorrentes fica perto de R$ "+br(md):"")+"."],"Sim, guardar","Não, vou corrigir",function(){CONFC=nome+"|"+v;bg.onclick()},function(){cpz.focus()});return}
-    var r=await enviar({action:"estSalvarConcorrente",id:id,conc:nome,preco:v,obs:cob.value});if(!r.ok){poe(mc,"t-bad",[r.erro]);return}
+    var est=concEstranho(id,nome,v),cf=CONFC===nome+"|"+v;
+    if(est&&!cf){pergunta(mc,est,"Sim, guardar","Não, vou corrigir",function(){CONFC=nome+"|"+v;bg.onclick()},function(){cpz.focus()});return}
+    var r=await enviar({action:"estSalvarConcorrente",id:id,conc:nome,preco:v,obs:cob.value,confirmado:cf});
+    if(r.estranho){pergunta(mc,r.estranho,"Sim, guardar","Não, vou corrigir",function(){CONFC=nome+"|"+v;bg.onclick()},function(){cpz.focus()});return}
+    if(!r.ok){poe(mc,"t-bad",[r.erro]);return}
     CONFC=null;SUJO=false;avisa("t-ok",["Pronto. Guardado: "+nome+", R$ "+br(v)+", pesquisado hoje ("+dataBr(hoje())+")."],"mc");refaz()},true);bg.setAttribute("data-esconde","");
   k3.push(el("div",{cls:"dest"},[el("p",{text:"Pesquisou de novo? Coloque aqui o preço atualizado do concorrente."}),cn,wo,el("div",{},[cpz,bg]),cob,mc]));
   // Rodada 3: corrigir ou cancelar um preço guardado. O cancelado continua no histórico, marcado.
@@ -819,9 +884,16 @@ function preco(id){
   todos.forEach(function(c){var k=[el("div",{cls:"nm"},[el("div",{text:c.nome+": R$ "+br(c.preco)}),el("div",{cls:"un",text:"Pesquisado em "+dataBr(c.d)+(c.obs?". "+c.obs:"")})])];
     if(c.canc)k.push(el("span",{cls:"tag t-neu",text:"Cancelado"}));
     else if(CCONC&&CCONC.k===c.k&&CCONC.m==="c"){var ic=el("input",{type:"text",id:"cc"+c.k,inputmode:"decimal",autocomplete:"off","aria-label":"Preço certo"});
-      k.push(el("div",{cls:"esc2","data-v":"cc"+c.k},[ic,bot("Guardar correção",async function(){var v=dinheiro(ic.value);if(!v){poe(mh,"t-bad",["Digite o preço certo em reais, por exemplo 12,50."]);return}
-        var r=await enviar({action:"estCorrigirConcorrente",k:c.k,preco:v});CCONC=null;avisa(r.ok?"t-ok":"t-bad",[r.ok?"Pronto. Corrigido: "+c.nome+", de R$ "+br(c.preco)+" para R$ "+br(v)+".":r.erro],"mh");SUJO=false;refaz()},true)]));k.push(bot("Não corrigir",function(){CCONC=null;refaz()}))}
-    else if(CCONC&&CCONC.k===c.k){k.push(bot("Confirmar cancelamento",async function(){var r=await enviar({action:"estCorrigirConcorrente",k:c.k,cancelar:true});CCONC=null;avisa(r.ok?"t-ok":"t-bad",[r.ok?"Pronto. Cancelado: "+c.nome+", R$ "+br(c.preco)+". Saiu da comparação e continua no histórico.":r.erro],"mh");refaz()},true));k.push(bot("Não cancelar",function(){CCONC=null;refaz()}))}
+      ic.oninput=function(){fechaPerg(mh)};
+      var bgc=bot("Guardar correção",async function(){var v=dinheiro(ic.value);if(!v){poe(mh,"t-bad",["Digite o preço certo em reais, por exemplo 12,50."]);return}
+        var est=concEstranho(id,c.nome,v),cf=CONFC===c.k+"|"+v;
+        if(est&&!cf){pergunta(mh,est,"Sim, corrigir","Não, vou corrigir o número",function(){CONFC=c.k+"|"+v;bgc.onclick()},function(){ic.focus()});return}
+        var r=await enviar({action:"estCorrigirConcorrente",k:c.k,preco:v,confirmado:cf});
+        if(r.estranho){pergunta(mh,r.estranho,"Sim, corrigir","Não, vou corrigir o número",function(){CONFC=c.k+"|"+v;bgc.onclick()},function(){ic.focus()});return}
+        CCONC=null;CONFC=null;avisa(r.ok?"t-ok":"t-bad",[r.ok?"Pronto. Corrigido: "+c.nome+", de R$ "+br(c.preco)+" para R$ "+br(v)+".":r.erro],"mh");SUJO=false;refaz()},true);bgc.setAttribute("data-esconde","");
+      var nc=bot("Não corrigir",function(){CCONC=null;CONFC=null;refaz()});nc.setAttribute("data-esconde","");
+      k.push(el("div",{cls:"esc2","data-v":"cc"+c.k},[ic,bgc]));k.push(nc)}
+    else if(CCONC&&CCONC.k===c.k){k.push(bot("Confirmar cancelamento",async function(){var r=await enviar({action:"estCorrigirConcorrente",k:c.k,cancelar:true});CCONC=null;avisa(r.ok?"t-ok":"t-bad",[r.ok?"Pronto. Cancelado: "+c.nome+", R$ "+br(c.preco)+". Saiu da comparação e continua no histórico.":r.erro],"mh");refaz()}));k.push(bot("Não cancelar",function(){CCONC=null;refaz()}))}
     else{k.push(bot("Corrigir",function(){CCONC={k:c.k,m:"c"};ABRE.hconc=true;refaz()}));k.push(bot("Cancelar",function(){CCONC={k:c.k,m:"x"};ABRE.hconc=true;refaz()}))}
     hk.push(el("div",{cls:"row"},k))});hk.push(mh);
   n.push(passo(3,"Quanto o concorrente cobra",k3));n.push(fechado("hconc","Corrigir ou cancelar um preço de concorrente ("+todos.length+")",hk));
