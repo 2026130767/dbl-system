@@ -220,6 +220,10 @@ textarea.cresce.err{background:#FCEBEB;border-color:var(--vermelho)}
 /* Rodada 6 (C1): celular com menos espaço perdido no alto */
 @media screen and (max-width:600px){.nav-tabs-wrap{margin-top:6px}.nav-tab{min-height:36px;padding:6px 8px}main{padding-top:8px}.acts.top{margin-bottom:8px}.acts.top button{min-height:36px;padding:4px 14px}
  .exp{padding:8px 10px;line-height:1.4;margin-bottom:6px}.card{margin-bottom:12px}}
+/* Rodada 7 (P4): alvos de toque com pelo menos 40 px no celular */
+@media screen and (max-width:767px){button,.nav-tab,#btnSair,.acts.top button,.caixa .row button,.caixa .row.cab button,.itl .itx{min-height:40px}}
+/* e o espaço que os botões ganharam sai das margens, para o passo 1 continuar na primeira tela */
+@media screen and (max-width:600px){.fvn-header-inner{padding-top:4px;padding-bottom:4px}.nav-tabs-wrap{margin-top:4px}main{padding-top:4px}.acts.top{margin-bottom:6px}.card h2{padding-top:8px;padding-bottom:8px}.exp{padding-top:6px;padding-bottom:6px}.card{margin-bottom:10px}}
 </style>
 </head>
 <body>
@@ -478,9 +482,10 @@ function itensPend(){var l=[];
   naoLidos().forEach(function(d){l.push(["Documento que não foi lido: "+d.nome+".","Resolver",function(){vaiPend("nl-"+d.k)}])});
   return l}
 function geral(tela){if(!S)return[];var l=itensPend();if(!l.length)return[];
-  var tx="Você tem "+l.length+(l.length>1?" coisas":" coisa")+" para resolver.",fecha=!CXA&&(l.length>1?innerWidth<768||innerHeight<800:innerWidth<768&&innerHeight<760);
+  var tx="Você tem "+l.length+(l.length>1?" coisas":" coisa")+" para resolver.",fecha=!CXA&&(l.length>=5||(l.length>1?innerWidth<768||innerHeight<800:innerWidth<768&&innerHeight<760));
   var linhas=l.map(function(x){var b=bot(x[1],x[2],true);return el("div",{cls:"row"+(fecha?" hide":"")},[el("div",{cls:"nm"},[el("div",{text:x[0]})]),b])});
   var h=el("h2",{text:fecha?tx:tx+" Nada disso entra no estoque antes."}),cx;
+  // Rodada 7 (P5): com 5 ou mais, recolhe em qualquer tamanho de tela.
   // Rodada 6 (C2): em janela com menos de 800 px de altura, recolhe com 2 ou mais também no computador.
   // Rodada 5 (R5): no celular a caixa nasce recolhida com 2 ou mais. Com 1, so em tela baixa (menos de 760 px, ex.: 320x700),
   // onde aberta ela empurraria o passo 1 para fora da primeira tela.
@@ -641,6 +646,10 @@ function efeitoDesfazer(ne,np,nc,feito){if(!ne)return feito?"Nenhuma entrada est
   if(nc<np)t+=" Nos outros "+(np-nc)+(feito?", o estoque de hoje diminuiu.":", o estoque de hoje diminui.");return t}
 // Rodada 6 (A3): os documentos que esperavam resposta por causa do que está sendo desfeito
 function voltamTx(l){if(!l.length)return"";return l.length>1?" Os documentos "+l.join(", ")+", que esperavam a sua resposta, vão ser lidos de novo. Se não houver outra compra igual, um deles entra no estoque no lugar deste, e os outros perguntam de novo.":" O documento "+l[0]+", que esperava a sua resposta, vai ser lido de novo. Se não houver outra compra igual, ele entra no estoque no lugar deste."}
+// Rodada 7 (P2): papéis com itens esperando por causa do que está sendo desfeito, e papéis respondidos como repetidos dele
+function reavTx(l){if(!l.length)return"";return l.length>1?" Os documentos "+l.join(", ")+", que esperavam a sua resposta, vão ser reavaliados. Se não houver outra compra igual, os itens de um deles entram no estoque no lugar deste, e os outros perguntam de novo.":" O documento "+l[0]+", que esperava a sua resposta, vai ser reavaliado. Se não houver outra compra igual, os itens dele entram no estoque no lugar deste."}
+function reavFeito(l){return l.map(function(x){return" O documento "+x.nome+", que esperava a sua resposta, foi reavaliado: "+(x.entrou?x.entrou+" item(ns) dele entraram no estoque no lugar deste.":"ele ainda parece com outra compra. Responda no quadro \""+REP+"\", nesta tela.")}).join("")}
+function repetTx(l){if(!l.length)return"";return(l.length>1?" Os documentos "+l.join(", ")+" foram respondidos como repetidos deste. Se um deles é a compra que vale":" O documento "+l[0]+" foi respondido como repetido deste. Se ele é a compra que vale")+", use \"Era outra compra: lançar\" em Documentos lidos."}
 // Papel com item em "Compra repetida?": nada dele entra antes da resposta
 function esperaTx(r){return"Nada deste papel entrou no estoque ainda: "+(r.dobro>1?r.dobro+" itens parecem repetidos":"1 item parece repetido")+". Responda no quadro \""+REP+"\", nesta tela."}
 function lancouTx(nome,r){if(r.dobro)return["Pronto. "+nome+" foi conferido.",esperaTx(r)];
@@ -736,10 +745,15 @@ function compra(){
   (TODOSL?ok:ok.slice(0,8)).forEach(function(d){var tx="Chegou em "+dataBr(d.dc)+(d.forn?" - "+d.forn:"")+". ",id=String(d.k);
     var ac=S.aConf.filter(function(x){return x.doc===id}),cf=ac.length,seg=cf?ac[0].seg||0:0;
     if(d.st==="DESFEITO")tx+="Lançamento desfeito. Se foi engano, envie o papel de novo.";else if(d.st!=="LIDO")tx+=d.mot;else{var en=S.compras.filter(function(c){return c.doc===id&&!c.canc&&prod(c.id)}).map(function(c){return prod(c.id).nome+": "+qt(c.q)}),fora=soma(S.naoCad,function(g){return g.itens.filter(function(x){return x.doc===id}).length});
-      tx+=cf?"Nada entrou ainda: "+(cf>1?cf+" itens esperam":"1 item espera")+" a sua resposta em \""+REP+"\", nesta tela"+(fora?". "+fora+" item(ns) estão em não cadastrados, em Produtos":"")+".":"Entrou: "+(en.length?en.join("; "):"nenhum produto cadastrado")+(fora?". "+fora+" item(ns) estão em não cadastrados, em Produtos":"")+"."}
+      tx+=cf?"Nada entrou ainda: "+(cf>1?cf+" itens esperam":"1 item espera")+" a sua resposta em \""+REP+"\", nesta tela"+(fora?". "+fora+" item(ns) estão em não cadastrados, em Produtos":"")+".":(!en.length&&d.rep&&!S.compras.some(function(c){return c.doc===id})?"Nada entrou no estoque: "+(fora?d.rep+" item(ns) foram respondidos":"os itens foram respondidos")+" como repetidos":"Entrou: "+(en.length?en.join("; "):"nenhum produto cadastrado"))+(fora?". "+fora+" item(ns) estão em não cadastrados, em Produtos":"")+".";
+      // Rodada 7 (P3): item respondido "repetida" não tem botão de volta; a saída é desfazer e enviar de novo
+      if(d.rep)tx+=" "+d.rep+(d.rep>1?" itens ficaram":" item ficou")+" de fora porque você respondeu \"repetida\". Se foi engano, desfaça este lançamento e envie o papel de novo."}
     var k=[el("div",{cls:"nm"},[el("div",{text:d.nome+(d.tipo&&d.tipo!==FOTO_T?" - "+d.tipo:"")}),el("div",{cls:"un",text:tx})]),cf?el("span",{cls:"tag t-warn",text:"Falta responder"}):d.st==="LIDO"?el("span",{cls:"tag t-ok",text:"Lido"}):d.st==="DESFEITO"?el("span",{cls:"tag t-neu",text:"Desfeito"}):el("span",{cls:"tag t-neu",text:"Repetido"})];
     // Rodada 5 (R2): documentos que esperam resposta por causa deste
     var dep=S.docs.filter(function(x){return x.st==="AGUARDANDO_RESPOSTA"&&x.mesma===id});
+    // Rodada 7 (P2): itens de outros papéis que esperam por causa deste, e papéis respondidos como repetidos deste
+    var dep2=S.docs.filter(function(x){return x.k!==d.k&&S.aConf.some(function(y){return y.doc===String(x.k)&&y.com.indexOf(id)>=0})}),rde=S.docs.filter(function(x){return x.st==="DUPLICADO"&&x.rde===d.k});
+    function nomes(l){return l.map(function(x){return x.nome})}
     function nao(){MUDA=DESF2=null;manter(compra)}
     function ok2(t2,b2,fn){return el("div",{cls:"perg2"},[el("div",{cls:"fr",text:t2}),el("div",{cls:"esc2"},[bot(b2[0],nao),bot(b2[1],fn)])])}
     if(d.st==="DUPLICADO"&&d.mesma==="mesma"){
@@ -758,8 +772,8 @@ function compra(){
       // Rodada 5 (R4): produto contado depois da compra: o estoque de hoje não muda
       var pids={},cont={};vv.forEach(function(e){pids[e.id]=1;if(cnts(e.id).some(function(c){return !depois(e,c)}))cont[e.id]=1});
       var np=Object.keys(pids).length,nc=Object.keys(cont).length;
-      if(DESF2===d.k)k.push(ok2("Desfazer o lançamento de "+d.nome+"? "+efeitoDesfazer(ne,np,nc,false)+(nn?" "+nn+" item(ns) que não tinham entrado saem da espera.":"")+voltamTx(dep.map(function(x){return x.nome}))+" Fica registrado no histórico.",["Não desfazer","Sim, desfazer"],async function(){var r=await enviar({action:"estDesfazerDocumento",k:d.k,confirmado:true});DESF2=null;
-          avisa(r.ok?"t-ok":"t-bad",r.ok?["Pronto. Lançamento desfeito: "+d.nome+". "+efeitoDesfazer(r.entradas,r.produtos,r.contados,true)+(r.itens?" "+r.itens+" item(ns) que não tinham entrado saíram da espera.":"")+voltamTx(r.voltam||[]),"Se foi engano, envie o papel de novo."]:[r.erro],"ml");manter(compra)}));
+      if(DESF2===d.k)k.push(ok2("Desfazer o lançamento de "+d.nome+"? "+efeitoDesfazer(ne,np,nc,false)+(nn?" "+nn+" item(ns) que não tinham entrado saem da espera.":"")+voltamTx(nomes(dep))+reavTx(nomes(dep2))+repetTx(nomes(rde))+" Fica registrado no histórico.",["Não desfazer","Sim, desfazer"],async function(){var r=await enviar({action:"estDesfazerDocumento",k:d.k,confirmado:true});DESF2=null;
+          avisa(r.ok?"t-ok":"t-bad",r.ok?["Pronto. Lançamento desfeito: "+d.nome+". "+efeitoDesfazer(r.entradas,r.produtos,r.contados,true)+(r.itens?" "+r.itens+" item(ns) que não tinham entrado saíram da espera.":"")+voltamTx(r.voltam||[])+reavFeito(r.reav||[])+repetTx(r.repet||[]),"Se foi engano, envie o papel de novo."]:[r.erro],"ml");manter(compra)}));
       else k.push(bot("Desfazer este lançamento",function(){DESF2=d.k;MUDA=null;manter(compra)}))}
     c4.push(el("div",{cls:"row","data-v":"lido|"+d.k+"|"+(MUDA===d.k||DESF2===d.k?"p":"")},k))});
   if(ok.length>8)c4.push(el("div",{cls:"acts"},[bot(TODOSL?"Mostrar só os últimos":"Ver todos os documentos ("+ok.length+")",function(){TODOSL=!TODOSL;manter(compra)})]));
@@ -1127,7 +1141,8 @@ function como(){
     passo(6,"Duas perguntas que o sistema pode fazer",[el("p",{cls:"pq",text:"Só aparecem quando o sistema não consegue decidir sozinho, para não contar mercadoria em dobro. Sem a sua resposta, a compra não entra no estoque."}),
       lin(REP,"O papel parece uma compra que já entrou. Se for a mesma, ela não é lançada de novo."),
       lin(JAC,"Você contou o produto no mesmo dia em que a mercadoria chegou. O sistema precisa saber se ela já estava na prateleira quando você contou.")]),
-    passo(7,"Errou? Tem volta",[lin("Respondeu errado em \""+REP+"\"","Em Entrada de compra, no fim da tela, abra Documentos lidos. No documento marcado \"Repetido\", clique em \"Era outra compra: lançar\"."),
+    passo(7,"Errou? Tem volta",[lin("Respondeu errado em \""+REP+"\", sobre o documento inteiro","Em Entrada de compra, no fim da tela, abra Documentos lidos. No documento marcado \"Repetido\", clique em \"Era outra compra: lançar\"."),
+      lin("Respondeu errado em \""+REP+"\", sobre um item do documento","Na mesma lista, clique em \"Desfazer este lançamento\" e envie o papel de novo. O sistema pergunta outra vez."),
       lin("Lançou por engano","Na mesma lista, \"Desfazer este lançamento\" tira do estoque tudo o que veio daquele documento. Fica registrado no histórico."),
       lin("Desfez por engano","Envie o papel de novo, em Entrada de compra. Ele entra como um documento novo.")])]),"como",true)}
 
