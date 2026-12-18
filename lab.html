@@ -224,6 +224,11 @@ textarea.cresce.err{background:#FCEBEB;border-color:var(--vermelho)}
 @media screen and (max-width:767px){button,.nav-tab,#btnSair,.acts.top button,.caixa .row button,.caixa .row.cab button,.itl .itx{min-height:40px}}
 /* e o espaço que os botões ganharam sai das margens, para o passo 1 continuar na primeira tela */
 @media screen and (max-width:600px){.fvn-header-inner{padding-top:4px;padding-bottom:4px}.nav-tabs-wrap{margin-top:4px}main{padding-top:4px}.acts.top{margin-bottom:6px}.card h2{padding-top:8px;padding-bottom:8px}.exp{padding-top:6px;padding-bottom:6px}.card{margin-bottom:10px}}
+/* Rodada 7 (P6): Lista de preços. As duas colunas para marcar à caneta e o rodapé só saem no papel */
+@media screen{.sopapel,.tw.lp td.sopapel,.tw.lp th.sopapel{display:none}.mudou td{background:var(--azul-claro)}}
+.mudou td:nth-child(4){font-weight:700}
+@media screen and (max-width:600px){.tw.mudou tr{background:var(--azul-claro);border:2px solid var(--azul)}}
+@media print{.lp table{width:99%}.lp th,.lp td{padding:2px 6px;height:21px;font-size:12px;line-height:1.2;border:1px solid #777}.lp th.sopapel{width:74px}.report h3{margin:8px 0 4px}}
 </style>
 </head>
 <body>
@@ -344,10 +349,10 @@ function met(l,v,x){var k=[el("div",{cls:"l",text:l}),el("div",{cls:"v",text:v})
 function novaMsg(){return el("div",{cls:"msg hide",role:"status"})}
 var app=document.getElementById("app"),tabsWrap=document.getElementById("tabsWrap"),tabsEl=document.getElementById("tabs"),FLASH=null,KEEP=false;
 // O que está aberto, armado ou esperando confirmação na tela atual. limpa() desarma tudo ao sair da tela.
-var ABERTO,TODAS,TODASC,CONF,CANC,DUP,GRAVA,OKL,NOVOB,DESF,RESD,DESC,EXTRA,VERFOTO,MUDA,DESF2,TODOSL,CXA;
+var ABERTO,TODAS,TODASC,CONF,CANC,DUP,GRAVA,OKL,NOVOB,DESF,RESD,DESC,EXTRA,VERFOTO,MUDA,DESF2,TODOSL,CXA,LPM,LPP;   // LPM, LPP = Lista de preços: só os que mudaram; produto escolhido
 // Rodada 5 (R8): frase no fim de todo "Pronto" de documento lançado
 var ENGANO="Se lançou por engano, dá para desfazer em Documentos lidos, no fim desta tela.";
-function limpa(){ABERTO=TODAS=TODASC=false;CONF={};CANC=DUP=GRAVA=OKL=NOVOB=DESF=RESD=DESC=VERFOTO=MUDA=DESF2=null;TODOSL=CXA=false;EXTRA=[]}
+function limpa(){ABERTO=TODAS=TODASC=false;CONF={};CANC=DUP=GRAVA=OKL=NOVOB=DESF=RESD=DESC=VERFOTO=MUDA=DESF2=null;TODOSL=CXA=false;EXTRA=[];LPM=true;LPP=0}
 limpa();
 function avisa(cls,linhas,alvo){FLASH=[cls,linhas,alvo||""]}
 function vista(m){setTimeout(function(){m.scrollIntoView({block:"center"})},0)}
@@ -1071,18 +1076,31 @@ function produtos(ab){
 // No celular, cada linha vira um quadro (rótulo e valor), sem arrastar para o lado. No papel, continua tabela.
 function tabela(cab,linhas){var t=el("table",{},[el("tr",{},cab.map(function(c){return el("th",{text:c})}))]);linhas.forEach(function(l){t.appendChild(el("tr",{},l.map(function(c,i){return el("td",{text:String(c),"data-l":cab[i]})})))});return el("div",{cls:"tw"},[t])}
 var REL={r:"compra",d0:null,d1:null,fixo:false};   // fixo = a pessoa escolheu o período; senão, do dia 1 até hoje
+// Rodada 7 (P6): preços que mudaram no período. Só leitura: histórico de preço e preço atual, só produtos ativos.
+// Mais de uma mudança: anterior = o de antes da primeira; novo = o atual; data = a da última.
+function listaPrecos(d0,d1,so,id){var m=[],s=[];P.forEach(function(p){if(id&&p.id!==id)return;
+    var h=S.hc.filter(function(x){return x.id===p.id&&x.campo==="preço"&&x.d>=d0&&x.d<=d1}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0});
+    if(h.length)m.push([p.nome,p.un,h[0].de===null?"-":br(h[0].de),br(p.preco),dataBr(h[h.length-1].d)]);else if(!so)s.push([p.nome,p.un,br(p.preco),"sem mudança"])});
+  return{m:m,s:s}}
+function tabelaP(cab,linhas,cls){var t=tabela(cab.concat(["Lançado no sistema","Etiqueta trocada"]),linhas.map(function(l){return l.concat(["",""])}));t.className="tw lp "+cls;
+  [].forEach.call(t.querySelectorAll("tr"),function(r){r.children[cab.length].className=r.children[cab.length+1].className="sopapel"});return t}
+function horaAgora(){return new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit"}).format(new Date(Date.now()+DIF))}
 function relatorios(aviso){
   if(!REL.fixo){REL.d0=mesAtual()+"-01";REL.d1=hoje()}
-  var nomes={compra:"Lista de compra",mov:"Comprou x saiu",parado:"Dinheiro parado",preco:"Preços a rever",qual:"Qualidade dos dados (para o consultor)"},usaP=REL.r==="mov"||REL.r==="preco"||REL.r==="qual";
+  var nomes={compra:"Lista de compra",mov:"Comprou x saiu",parado:"Dinheiro parado",preco:"Preços a rever",lista:"Lista de preços",qual:"Qualidade dos dados (para o consultor)"},LP=REL.r==="lista",usaP=LP||REL.r==="mov"||REL.r==="preco"||REL.r==="qual";
   var sr=el("select",{id:"rr","data-livre":""});Object.keys(nomes).forEach(function(k){var o=el("option",{value:k,text:nomes[k]});if(k===REL.r)o.selected=true;sr.appendChild(o)});
   var i0=el("input",{type:"date",id:"r0",value:REL.d0,max:hoje(),"data-livre":""}),i1=el("input",{type:"date",id:"r1",value:REL.d1,max:hoje(),"data-livre":""}),me=novaMsg();
   function muda(){var a=i0.value,b=i1.value,e=null;if(!a||!b)e="Preencha as duas datas do período.";else if(b>hoje())e="A data final não pode ser depois de hoje.";else if(a>b)e="A data inicial não pode ser depois da final.";
     REL.r=sr.value;if(!e){if(a!==REL.d0||b!==REL.d1)REL.fixo=true;REL.d0=a;REL.d1=b}manter(function(){relatorios(e?e+" O relatório abaixo continua com o período anterior.":"")})}
   sr.onchange=muda;i0.onchange=muda;i1.onchange=muda;
-  var ctl=[titulo("Relatórios","ter no papel ou em PDF o que o sistema já sabe, para conversar com o Rodnei, com o fornecedor ou com o consultor."),
+  var pp=null;if(LP){if(!P.some(function(p){return p.id===LPP}))LPP=0;
+    pp=el("select",{id:"rpp","data-livre":""});[{id:0,nome:"Todos os produtos"}].concat(P).forEach(function(p){var o=el("option",{value:p.id,text:p.nome});if(p.id===LPP)o.selected=true;pp.appendChild(o)});
+    pp.onchange=function(){LPP=Number(pp.value);manter(relatorios)}}
+  var ctl=[titulo("Relatórios",LP?"levar ao balcão os preços decididos aqui, para atualizar o sistema da loja e as etiquetas.":"ter no papel ou em PDF o que o sistema já sabe, para conversar com o Rodnei, com o fornecedor ou com o consultor."),
     passo(1,"Qual relatório?",[campo("Relatório",sr),el("p",{cls:"pq",text:"Os relatórios só ficam completos depois de algumas semanas de uso. No começo, é normal saírem quase vazios."})]),
     passo(2,usaP?"De quando até quando?":"Período",usaP?[el("div",{cls:"f"},[campo("De",i0),campo("Até",i1)]),me]:[el("p",{cls:"fr",text:"Este relatório mostra como está hoje. Não usa período."}),me]),
-    passo(3,"Gere o PDF ou imprima",[el("p",{cls:"pq",text:"O relatório aparece logo abaixo. Na janela que abrir, escolha Salvar como PDF ou a impressora."}),grande("Gerar PDF",function(){window.print()})])];
+    LP?passo(3,"O que mostrar?",[escolha("Só os preços que mudaram no período","Todos os produtos",LPM?1:2,function(){LPM=true;manter(relatorios)},function(){LPM=false;manter(relatorios)}),campo("Produto",pp)]):null,
+    passo(LP?4:3,"Gere o PDF ou imprima",[el("p",{cls:"pq",text:"O relatório aparece logo abaixo. Na janela que abrir, escolha Salvar como PDF ou a impressora."}),grande("Gerar PDF",function(){window.print()})])].filter(Boolean);
   ctl.forEach(function(c){c.classList.add("noprint")});
   var d0=REL.d0,d1=REL.d1,k=[],sub="Período: "+dataBr(d0)+" a "+dataBr(d1),hojeTx="Como está hoje, "+dataBr(hoje());
   function vazio(t){return el("p",{cls:"pq",text:t})}
@@ -1108,6 +1126,12 @@ function relatorios(aviso){
     if(nt.length)k.push(el("p",{cls:"note",text:"O sistema não muda o custo sozinho. Na tela Preço do produto, o passo 1 pergunta qual custo vale. Uma diferença muito grande pode ser número errado em Nomes ligados."}));
     var h=S.hc.filter(function(x){return no(x.d)&&(x.campo==="custo"||x.campo==="preço")});k.push(el("h3",{text:"Custos e preços alterados no período"}));
     k.push(h.length?tabela(["Data","Produto","O que mudou","De","Para"],h.map(function(x){var p=prod(x.id);return[dataBr(x.d),p?p.nome:"-",x.campo,br(x.de||0),br(x.para||0)]})):vazio("Nenhuma alteração no período."))}
+  if(LP){var lp=listaPrecos(d0,d1,LPM,LPP);sub+=(LPP?". Produto: "+prod(LPP).nome:"")+". "+(LPM?"Só os preços que mudaram":LPP?"Com ou sem mudança":"Todos os produtos");
+    k.push(el("p",{cls:"fr",text:lp.m.length?lp.m.length+" preço(s) mudaram neste período.":"Nenhum preço mudou neste período."}));
+    if(!lp.m.length&&LPM)k.push(el("p",{cls:"pq noprint",text:"Se quiser a lista completa, escolha \"Todos os produtos\" em O que mostrar."}));
+    if(lp.m.length)k.push(el("h3",{text:"Preços que mudaram"}),tabelaP(["Produto","Unidade de venda","Preço anterior","Preço novo","Mudou em"],lp.m,"mudou"));
+    if(lp.s.length)k.push(el("h3",{text:"Os demais"}),tabelaP(["Produto","Unidade de venda","Preço atual","Mudança"],lp.s,"igual"));
+    k.push(el("p",{cls:"fr sopapel",text:"Depois de lançar no sistema da loja e trocar as etiquetas, guarde esta folha."}))}
   if(REL.r==="qual"){var ds={},neg=0,nunca=[],velhos=[],cc=0,fund=0;
     T.forEach(function(p){(S.cnt[p.id]||[]).forEach(function(c){if(no(c.canc))cc++;if(!c.canc&&no(c.d))ds[c.d]=1})});
     P.forEach(function(p){var li=ivs(p.id),fim=li[li.length-1],u=ult(p.id);if(li.some(function(i){return i.fund&&no(i.d1)}))fund++;if(fim&&fim.sai<0&&no(fim.d1))neg++;if(!u)nunca.push(p.nome);else if(dias(u.d,hoje())>10)velhos.push(p.nome+" ("+dias(u.d,hoje())+" dias)")});
@@ -1116,7 +1140,7 @@ function relatorios(aviso){
     if(nunca.length){k.push(el("h3",{text:"Nunca contados"}));k.push(vazio(nunca.join("; ")))}
     if(velhos.length){k.push(el("h3",{text:"Sem contagem há mais de 10 dias"}));k.push(vazio(velhos.join("; ")))}
     k.push(el("p",{cls:"note",text:"Serve para saber se os outros relatórios merecem confiança neste período."}))}
-  var rp=el("div",{cls:"card report"},[el("h2",{text:"DBL - "+nomes[REL.r]}),el("p",{cls:"pq",text:sub+". Gerado em "+dataBr(hoje())+"."})].concat(k));
+  var rp=el("div",{cls:"card report"},[el("h2",{text:"DBL - "+nomes[REL.r]}),el("p",{cls:"pq",text:sub+". "+(LP?"Gerada em "+dataBr(hoje())+" às "+horaAgora():"Gerado em "+dataBr(hoje()))+"."})].concat(k));
   show(geral("").map(function(c){c.classList.add("noprint");return c}).concat(ctl,[rp]),"rel");if(aviso)poe(me,"t-bad",[aviso])}
 var FOLHA5=true;
 function folha(){
@@ -1136,7 +1160,8 @@ function como(){
     passo(3,"O resto o sistema faz",[lin("Você não precisa lançar vendas","O sistema descobre sozinho o que saiu: o que tinha, mais o que chegou, menos o que tem agora."),
       lin("Um exemplo","Segunda: você conta 60 velas. Quarta: chegam 24, e você avisa. Segunda seguinte: você conta 50. Saíram 34 na semana (60 + 24 - 50). Com isso o sistema avisa quando comprar e quando não comprar.")]),
     passo(4,"E os preços?",[lin("Três números por produto","O preço mínimo (custo mais "+margemTx()+"), o preço sugerido e o preço de hoje. A tela Preço do produto mostra também quanto o concorrente cobra."),
-      lin("A decisão é sua","O sistema sugere e avisa. Quem define o preço final é a loja.")]),
+      lin("A decisão é sua","O sistema sugere e avisa. Quem define o preço final é a loja."),
+      lin("Mudou um preço?","Imprima a Lista de preços, em Relatórios, e leve ao balcão.")]),
     passo(5,"No celular e no computador",[lin("É o mesmo sistema","O que você começar no celular aparece no computador, e o contrário. Os avisos \"Falta conferir\" aparecem nos dois.")]),
     passo(6,"Duas perguntas que o sistema pode fazer",[el("p",{cls:"pq",text:"Só aparecem quando o sistema não consegue decidir sozinho, para não contar mercadoria em dobro. Sem a sua resposta, a compra não entra no estoque."}),
       lin(REP,"O papel parece uma compra que já entrou. Se for a mesma, ela não é lançada de novo."),
